@@ -10,16 +10,26 @@ cuántas corrían juntas, y algunas se escapaban del guard. Tres piezas:
   B. `run`: turnos. Máximo AGENT_HEAVY_SLOTS (2) corridas a la vez; las demás esperan.
   C. `sweep`: cada 10 s (timer) mete al slice todo pytest/vitest/jest/next build/tsc que
      corra fuera de él, venga del guard o no (background, hc run, subagentes).
+  E. `reap-dev`: cada 15 min (timer) apaga los dev servers (next dev, vite, astro dev) que
+     llevan AGENT_HEAVY_DEV_IDLE_H (24) horas sin una sola conexión entrante. Un dev server
+     olvidado llegó a tener 3.6G en swap 12 días; apagarlo no pierde nada (`pnpm dev` lo
+     levanta), y cada apagado queda en ~/.local/state/agent-heavy/reaped.log con su cwd.
+
+REGLA: ningún timer de aquí mata un `claude`. Una sesión ociosa puede tener un turno a medias,
+un /loop o un /goal armado, o trabajo sin dueño fuera de Vikunja: cerrarla lo decide André.
 
     agent-heavy run [--] CMD...       espera turno y corre CMD en un scope dentro del slice
     agent-heavy sweep [--dry-run]     barrido (lo llama agent-heavy-sweep.timer)
+    agent-heavy reap-dev [--dry-run]  apaga dev servers ociosos (agent-heavy-reap-dev.timer)
     agent-heavy status                quién tiene los turnos
 
-Overrides: AGENT_HEAVY_SLOTS, AGENT_HEAVY_LOCKDIR, AGENT_HEAVY_PROC, AGENT_HEAVY_MAX_SEC.
+Overrides: AGENT_HEAVY_SLOTS, AGENT_HEAVY_LOCKDIR, AGENT_HEAVY_PROC, AGENT_HEAVY_MAX_SEC,
+AGENT_HEAVY_DEV_IDLE_H, AGENT_HEAVY_STATE.
 Stdlib only. → bitacora/2026-11-26-arch-presupuesto-tests.md
 """
 
 import fcntl
+import json
 import os
 import re
 import signal
@@ -142,11 +152,8 @@ def cmd_status():
 
 # ── C. barrido ──────────────────────────────────────────────────────────────────────
 
-def is_heavy(argv):
-    if not argv:
-        return False
-    if argv[0].startswith("node (vitest") or argv[0].startswith("node (jest"):
-        return True
+def program(argv):
+    """(programa, subcomando) saltando intérpretes y lanzadores: `npx vitest run` → (vitest, run)."""
     toks = argv[:6]
     i = 0
     while i < len(toks):
@@ -156,12 +163,18 @@ def is_heavy(argv):
             continue
         break
     if i >= len(toks):
-        return False
+        return "", ""
     b = re.sub(r"\.(m|c)?js$", "", toks[i].rsplit("/", 1)[-1])
-    if b in HEAVY:
+    return b, (toks[i + 1] if i + 1 < len(toks) else "")
+
+
+def is_heavy(argv):
+    if not argv:
+        return False
+    if argv[0].startswith("node (vitest") or argv[0].startswith("node (jest"):
         return True
-    sub = toks[i + 1] if i + 1 < len(toks) else ""
-    return sub in NEEDS_SUB.get(b, ())
+    b, sub = program(argv)
+    return b in HEAVY or sub in NEEDS_SUB.get(b, ())
 
 
 def read_procs(root):
@@ -175,6 +188,8 @@ def read_procs(root):
                 argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
             with open(os.path.join(base, "cgroup")) as f:
                 cg = next((ln.split("::", 1)[1].strip() for ln in f if ln.startswith("0::")), "")
+            with open(os.path.join(base, "stat")) as f:
+                start = int(f.read().rsplit(")", 1)[1].split()[19])
             uid = ppid = None
             with open(os.path.join(base, "status")) as f:
                 for ln in f:
@@ -184,7 +199,7 @@ def read_procs(root):
                         uid = int(ln.split()[1])
         except (OSError, StopIteration, ValueError):
             continue
-        procs[int(name)] = {"argv": argv, "cg": cg, "ppid": ppid, "uid": uid}
+        procs[int(name)] = {"argv": argv, "cg": cg, "ppid": ppid, "uid": uid, "start": start}
     return procs
 
 
@@ -257,6 +272,143 @@ def cmd_sweep(dry):
     return 0
 
 
+# ── E. dev servers ociosos ──────────────────────────────────────────────────────────
+
+DEV = {"next": {"dev", ""}, "vite": {"", "dev", "serve"}, "astro": {"dev"}, "nuxt": {"dev"},
+       "nuxi": {"dev"}}
+NEVER = {"claude"}  # REGLA del docstring: nunca se toca una sesión
+
+
+def is_dev(argv):
+    if not argv:
+        return False
+    if argv[0].startswith("next-server"):
+        return True
+    b, sub = program(argv)
+    if b in NEVER:
+        return False
+    return sub.startswith("-") and "" in DEV.get(b, ()) or sub in DEV.get(b, ())
+
+
+def dev_trees(procs, uid):
+    """[(raíz, [pids])] de dev servers del user manager que no sean un servicio puesto a propósito
+    (p. ej. fovente-staging-frontend.service): solo paneles (hc-hold-*), scopes y app.slice."""
+    mgr = f"/user.slice/user-{uid}.slice/user@{uid}.service/"
+
+    def ours(p):
+        leaf = p["cg"].rsplit("/", 1)[-1]
+        return (p["uid"] == uid and p["cg"].startswith(mgr)
+                and (leaf.endswith(".scope") or leaf.startswith("hc-hold-")))
+
+    kids = {}
+    for pid, p in procs.items():
+        kids.setdefault(p["ppid"], []).append(pid)
+    dev = {pid for pid, p in procs.items() if ours(p) and is_dev(p["argv"])}
+    out = []
+    for root in sorted(dev):
+        a, inside = procs[root]["ppid"], False
+        while a in procs and a not in (0, 1):
+            if a in dev:
+                inside = True
+                break
+            a = procs[a]["ppid"]
+        if inside:
+            continue
+        tree, stack = [], [root]
+        while stack:
+            x = stack.pop()
+            if x in procs and x not in tree and procs[x]["argv"][:1] and \
+                    procs[x]["argv"][0].rsplit("/", 1)[-1] not in NEVER:
+                tree.append(x)
+                stack.extend(kids.get(x, []))
+        out.append((root, sorted(tree)))
+    return out
+
+
+def sockets():
+    """({pid: {puertos en escucha}}, {puertos locales con conexión establecida})."""
+    listen, est = {}, set()
+    r = subprocess.run(["ss", "-tlnpH"], capture_output=True, text=True)
+    for ln in r.stdout.splitlines():
+        f = ln.split()
+        if len(f) < 4:
+            continue
+        port = f[3].rsplit(":", 1)[-1]
+        for pid in re.findall(r"pid=(\d+)", ln):
+            listen.setdefault(int(pid), set()).add(port)
+    r = subprocess.run(["ss", "-tnH", "state", "established"], capture_output=True, text=True)
+    for ln in r.stdout.splitlines():
+        f = ln.split()
+        if len(f) >= 3:
+            est.add(f[2].rsplit(":", 1)[-1])
+    return listen, est
+
+
+def decide(trees, procs, listen, est, state, now, idle_s):
+    """Actualiza `state` ({"pid:start": última señal de vida}) y devuelve los árboles a apagar.
+    La primera vez que se ve un servidor cuenta como vida: nunca se apaga uno al desplegar."""
+    alive, kill = {}, []
+    for root, tree in trees:
+        key = f"{root}:{procs[root]['start']}"
+        ports = set().union(*(listen.get(p, set()) for p in tree))
+        last = state.get(key, now)
+        if ports & est:
+            last = now
+        alive[key] = last
+        if ports and now - last >= idle_s:
+            kill.append((root, tree, sorted(ports)))
+    state.clear()
+    state.update(alive)
+    return kill
+
+
+def statedir():
+    d = os.environ.get("AGENT_HEAVY_STATE") or os.path.expanduser("~/.local/state/agent-heavy")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def cmd_reap_dev(dry):
+    root = os.environ.get("AGENT_HEAVY_PROC", "/proc")
+    idle_s = float(os.environ.get("AGENT_HEAVY_DEV_IDLE_H", "24")) * 3600
+    procs = read_procs(root)
+    trees = dev_trees(procs, os.getuid())
+    listen, est = sockets()
+    sf = os.path.join(statedir(), "dev-seen.json")
+    try:
+        with open(sf) as f:
+            state = json.load(f)
+    except (OSError, ValueError):
+        state = {}
+    kill = decide(trees, procs, listen, est, state, time.time(), idle_s)
+    if not dry:
+        with open(sf, "w") as f:
+            json.dump(state, f)
+    for r, tree, ports in kill:
+        cwd = os.path.realpath(f"{root}/{r}/cwd") if os.path.exists(f"{root}/{r}") else "?"
+        what = " ".join(procs[r]["argv"])[:160]
+        line = (f"{time.strftime('%Y-%m-%d %H:%M')} apagado dev server {r} (puertos {','.join(ports)}, "
+                f"{idle_s / 3600:.0f} h sin conexiones) cwd={cwd} :: {what}")
+        if dry:
+            print("apagaría " + line)
+            continue
+        for p in tree:
+            try:
+                os.kill(p, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        time.sleep(10)
+        for p in tree:
+            try:
+                os.kill(p, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        with open(os.path.join(statedir(), "reaped.log"), "a") as f:
+            f.write(line + "\n")
+        print(line, flush=True)
+    return 0
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -266,6 +418,8 @@ def main(argv):
         return cmd_run(rest[1:] if rest[:1] == ["--"] else rest)
     if sub == "sweep":
         return cmd_sweep("--dry-run" in rest)
+    if sub == "reap-dev":
+        return cmd_reap_dev("--dry-run" in rest)
     if sub == "status":
         return cmd_status()
     print(f"subcomando desconocido: {sub}", file=sys.stderr)

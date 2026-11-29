@@ -82,3 +82,56 @@ def test_scope_cmd_lands_in_slice_with_ceilings():
     argv, env = ah.scope_cmd(["zsh", "-c", "pytest"])
     assert "--slice=agent-heavy.slice" in argv and "MemoryMax=8G" in argv
     assert argv[-3:] == ["zsh", "-c", "pytest"] and env["XDG_RUNTIME_DIR"]
+
+
+# ── E. dev servers ociosos ──
+
+@pytest.mark.parametrize("argv,dev", [
+    (["node", "/r/node_modules/.bin/next", "dev"], True),
+    (["node", "/r/node_modules/.bin/next", "dev", "-p", "3020"], True),
+    (["next-server (v14.2.35)"], True),
+    (["node", "/r/node_modules/.bin/vite"], True),
+    (["node", "/r/node_modules/.bin/vite", "--port", "5173"], True),
+    (["npx", "astro", "dev"], True),
+    (["node", "/r/node_modules/.bin/next", "build"], False),
+    (["node", "/r/node_modules/.bin/vite", "build"], False),
+    (["pnpm", "dev"], False),  # el lanzador no; su hijo `next dev` sí
+    (["claude", "--model", "opus", "corre next dev"], False),
+])
+def test_is_dev(argv, dev):
+    assert ah.is_dev(argv) is dev
+
+
+def D(argv, ppid, cg=PANE, start=100):
+    return {"argv": argv, "ppid": ppid, "cg": cg, "uid": UID, "start": start}
+
+
+def test_dev_trees_only_panes_and_never_claude():
+    procs = {
+        10: D(["claude"], 1),
+        11: D(["pnpm", "dev"], 10),
+        12: D(["node", "x/next", "dev"], 11),
+        13: D(["next-server (v14)"], 12),
+        20: D(["next-server (v16)"], 1, cg=f"{MGR}/app.slice/fovente-staging-frontend.service"),
+        30: D(["node", "x/vite"], 1, cg=f"{MGR}/app.slice/herdr-orphan-30.scope"),
+    }
+    assert ah.dev_trees(procs, UID) == [(12, [12, 13]), (30, [30])]
+
+
+def test_decide_first_sight_active_idle_and_pid_reuse():
+    procs = {12: D(["node", "x/next", "dev"], 1, start=100), 13: D(["next-server"], 12)}
+    trees = [(12, [12, 13])]
+    listen, H = {13: {"3020"}}, 3600
+    st = {}
+    assert ah.decide(trees, procs, listen, set(), st, 0, 24 * H) == []          # 1ra vez = vida
+    assert ah.decide(trees, procs, listen, set(), st, 23 * H, 24 * H) == []     # aún no
+    assert ah.decide(trees, procs, listen, {"3020"}, st, 23 * H, 24 * H) == []  # navegador abierto
+    assert ah.decide(trees, procs, listen, set(), st, 46 * H, 24 * H) == []     # 23 h desde la conexión
+    assert ah.decide(trees, procs, listen, set(), st, 47 * H, 24 * H) == [(12, [12, 13], ["3020"])]
+    procs[12]["start"] = 999  # mismo pid, otro proceso: empieza de cero
+    assert ah.decide(trees, procs, listen, set(), {"12:100": 0}, 47 * H, 24 * H) == []
+
+
+def test_decide_never_kills_what_does_not_listen():
+    procs = {12: D(["node", "x/next", "dev"], 1)}
+    assert ah.decide([(12, [12])], procs, {}, set(), {"12:100": 0}, 10 ** 9, 1) == []

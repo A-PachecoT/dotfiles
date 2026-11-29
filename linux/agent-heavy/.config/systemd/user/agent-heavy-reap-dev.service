@@ -1,0 +1,8 @@
+[Unit]
+Description=Apaga dev servers (next dev, vite, astro dev) con 24 h sin conexiones entrantes — nunca un claude
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/agent-heavy reap-dev
+Nice=5
