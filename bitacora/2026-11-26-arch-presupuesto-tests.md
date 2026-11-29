@@ -27,5 +27,14 @@ corrían a la vez 3 vitest (~8G entre los tres) y pytest-xdist (~15 workers), co
 - systemd trata el guion de un slice como jerarquía: `agent-heavy.slice` vive en `agent.slice/agent-heavy.slice`. Inocuo aquí.
 - Un barredor que mueve procesos al cgroup cubre lo que un hook no ve (background, `hc run`, subagentes).
 
-## Pendiente (opción E de la sesión)
-- Swap lleno por sesiones ociosas (claudes de 6-12 días, `next-server` con 3.6G en swap). Recolectarlas toca sesiones de André: decide él.
+## Opción E, acotada (2026-11-28)
+- Medido: cada claude ocioso tiene 40-100 MB en swap (~1.2G los 16). Lo gordo eran dev servers olvidados:
+  `next dev` de inbox-ai/tarjeta-cotizacion (12 días, 3.6G swap) y de el-deily/reportes-po (10 días, 0.9G), sin conexiones.
+- Cerrar claudes por edad se descartó: puede dejar un turno, `/loop` o `/goal` a medias, y el brain solo ve huérfanas
+  las tareas enlazadas en Vikunja. **Regla: ningún timer mata un `claude`**; cerrar sesiones lo decide André.
+- `agent-heavy reap-dev` (timer 15 min): apaga next dev / vite / astro dev de paneles y scopes (nunca un `.service`
+  puesto a propósito) con 24 h sin conexiones ENTRANTES a sus puertos; la primera vista cuenta como vida, así que
+  desplegar nunca apaga nada. Log con cwd en `~/.local/state/agent-heavy/reaped.log`.
+- Validación: 48 tests; en Arch, un dev server falso sobrevivió con una conexión abierta y se apagó 4 s después de cerrarla.
+- 2 días de sweep: 322 corridas movidas al slice, 0 fallas; load 11, 16G disponibles, swap 15G (de 19G).
+- Quedó para después (punto 3): un sensor matinal en myturn con las sesiones quietas por más de 3 días y su resume.
