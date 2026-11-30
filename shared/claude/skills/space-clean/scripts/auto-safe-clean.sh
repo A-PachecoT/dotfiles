@@ -39,6 +39,19 @@ nuke "puppeteer cache" ~/.cache/puppeteer/*
 nuke "npm _cacache" ~/.npm/_cacache/*
 nuke "npm _npx" ~/.npm/_npx/*
 
+# Chromium code_sign_clone leftovers: each launch of Chrome/Comet clones the
+# .app (~1.4 GB) into $TMPDIR/../X and only removes it on a clean exit. Agents
+# that kill the browser leave them behind (measured 2026-11-30: 13 clones, 19 GB).
+# Safe only while that browser is not running.
+echo "-- Chromium code_sign_clone leftovers --"
+XDIR="$(dirname "${TMPDIR:-$(getconf DARWIN_USER_TEMP_DIR)}")/X"
+for pair in "Google Chrome:com.google.Chrome" "Comet:ai.perplexity.comet"; do
+    app="${pair%%:*}"; bid="${pair##*:}"
+    if ! pgrep -xq "$app"; then
+        nuke "$app code_sign_clone" "$XDIR/$bid.code_sign_clone"/code_sign_clone.*
+    fi
+done
+
 # Stale /tmp work folders (>7 days, skip system files)
 echo "-- /private/tmp folders >7 days --"
 while IFS= read -r path; do
