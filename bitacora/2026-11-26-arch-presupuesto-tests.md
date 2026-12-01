@@ -38,3 +38,13 @@ corrían a la vez 3 vitest (~8G entre los tres) y pytest-xdist (~15 workers), co
 - Validación: 48 tests; en Arch, un dev server falso sobrevivió con una conexión abierta y se apagó 4 s después de cerrarla.
 - 2 días de sweep: 322 corridas movidas al slice, 0 fallas; load 11, 16G disponibles, swap 15G (de 19G).
 - Quedó para después (punto 3): un sensor matinal en myturn con las sesiones quietas por más de 3 días y su resume.
+
+## 2026-12-01 — el sweep no tomaba turno
+- 14:07: load 332, swap 19/19G. El sweep SÍ había metido al slice 3 `uv run pytest -n 4` de tracta (rafaga-media,
+  promesa-humano, needs-reply), pero los turnos solo existían en `run`: lo barrido corría todo a la vez.
+- Matar no sirve solo: los 3 agentes relanzaron sus pytest en 15 s.
+- Fix: tras barrer, `gate()` congela (`cgroup.freeze`) las corridas `sweep` de más sobre AGENT_HEAVY_SLOTS, la más
+  nueva primero, y descongela de a una la más vieja cuando hay turno y ≥4G disponibles (AGENT_HEAVY_MIN_AVAIL_G).
+  Las de `run` nunca se congelan (ya tienen turno por flock). Congelar en vez de matar: el agente solo espera.
+- Validación: 36 tests; en Arch el primer sweep descongeló 1 y dejó 1 congelada con 2 activas; load 332 → 93 en 5 min.
+- Pendiente aparte: el panel holder `hc-hold-*` carga 12.6G + 5.3G swap (27 claudes); gnome-keyring tiene 1.3G en swap.
