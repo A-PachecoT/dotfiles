@@ -135,3 +135,39 @@ def test_decide_first_sight_active_idle_and_pid_reuse():
 def test_decide_never_kills_what_does_not_listen():
     procs = {12: D(["node", "x/next", "dev"], 1)}
     assert ah.decide([(12, [12])], procs, {}, set(), {"12:100": 0}, 10 ** 9, 1) == []
+
+
+# ── turnos para lo barrido (1-dic: 3 pytest -n4 barridos a la vez) ──
+
+def _scope(d, name, procs="123\n", frozen="0"):
+    p = d / name
+    p.mkdir()
+    (p / "cgroup.procs").write_text(procs)
+    (p / "cgroup.freeze").write_text(frozen)
+
+
+def test_gate_freezes_newest_sweeps_beyond_slots(tmp_path, monkeypatch):
+    _scope(tmp_path, "agent-heavy-sweep-1-100.scope")
+    _scope(tmp_path, "agent-heavy-sweep-2-300.scope")
+    _scope(tmp_path, "agent-heavy-sweep-3-200.scope")
+    _scope(tmp_path, "agent-heavy-sweep-4-50.scope", procs="")  # vacía: no cuenta
+    monkeypatch.setenv("AGENT_HEAVY_CGROOT", str(tmp_path))
+    monkeypatch.setenv("AGENT_HEAVY_SLOTS", "2")
+    monkeypatch.setenv("AGENT_HEAVY_PROC", str(tmp_path / "noproc"))  # avail 0: no descongela
+    ah.gate()
+    assert (tmp_path / "agent-heavy-sweep-2-300.scope/cgroup.freeze").read_text() == "1"
+    assert (tmp_path / "agent-heavy-sweep-1-100.scope/cgroup.freeze").read_text() == "0"
+    assert (tmp_path / "agent-heavy-sweep-3-200.scope/cgroup.freeze").read_text() == "0"
+
+
+def test_gate_never_freezes_run_scopes():
+    sc = [("agent-heavy-run-1-1.scope", "run", False), ("agent-heavy-run-2-2.scope", "run", False),
+          ("agent-heavy-sweep-3-3.scope", "sweep", False)]
+    assert ah.decide_gate(sc, 2, 10 * ah.GIB, 4 * ah.GIB) == (["agent-heavy-sweep-3-3.scope"], [])
+
+
+def test_gate_thaws_oldest_frozen_only_with_ram():
+    sc = [("a-old", "sweep", True), ("b-new", "sweep", True), ("c", "sweep", False)]
+    assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB) == ([], ["a-old"])
+    assert ah.decide_gate(sc, 2, 2 * ah.GIB, 4 * ah.GIB) == ([], [])
+    assert ah.decide_gate(sc, 1, 8 * ah.GIB, 4 * ah.GIB) == ([], [])
