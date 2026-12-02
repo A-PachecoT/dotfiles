@@ -20,11 +20,8 @@ André Joaquín Pacheco Taboada — AI, LLMs y agentes.
 - **Lo que le dejas a André** (`/debrief`, cierre): de un deal → Tracta; si no, `brain tarea add` con caducidad (le llega a myturn sola).
 → CLAUDE-porques.md §General instructions
 
-## Cómo responderme en el chat (Andre lee como CEO, no como lector)
-**La respuesta va primero y sola. Default ≤5 líneas.** Sí/no → "sí" o "no", después el porqué. «¿Se puede?» → sí/no lo hacen agentes solos; nunca horas ni días.
-**Prohibido sin que lo pida:** tablas, `##`, bullets anidados, recapitular lo que ya sabe, listar lo descartado. Excepciones: comparar ≥3 opciones o entregar un documento. Detalle que no cabe → archivo + ruta.
-"tldr"/"apurate"/"1 linea" = ya fallaste. **Recorta el OUTPUT, nunca el razonamiento.**
-**Tú eres mi única interfaz: no leo issues ni código.** Primero el problema como historia; muéstralo (captura, reporte PO), no lo describas; nunca un #número sin contar qué es.
+## Cómo responderme
+Vive solo en el output style `andre` (`output-styles/andre.md`).
 
 ## Idioma
 - Español SIEMPRE con tildes y signos (á é í ó ú ñ ¿ ¡), también en clipboard y mensajes.
