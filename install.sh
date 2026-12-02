@@ -249,7 +249,8 @@ setup_claude_hooks() {
             local new_hooks
             new_hooks=$(echo "$hooks_config" | jq '.hooks')
             jq --argjson hooks "$new_hooks" --argjson cpd "$(echo "$hooks_config" | jq '.cleanupPeriodDays // 365')" \
-                '.hooks = $hooks | .cleanupPeriodDays = $cpd' "$settings" > "$settings.tmp"
+                --argjson style "$(echo "$hooks_config" | jq '.outputStyle')" \
+                '.hooks = $hooks | .cleanupPeriodDays = $cpd | .outputStyle = $style' "$settings" > "$settings.tmp"
             mv "$settings.tmp" "$settings"
             success "Hooks merged"
         else
@@ -261,6 +262,7 @@ with open("$settings") as f: existing = json.load(f)
 tpl = json.loads('''$hooks_config''')
 existing["hooks"] = tpl["hooks"]
 existing["cleanupPeriodDays"] = tpl.get("cleanupPeriodDays", 365)
+existing["outputStyle"] = tpl.get("outputStyle")
 with open("$settings", "w") as f: json.dump(existing, f, indent=2)
 EOF
             success "Hooks updated (backup: settings.json.backup)"
@@ -303,6 +305,16 @@ EOF
         fi
         ln -sfn "$ws_claude" "$herdr_claude"
         success "Linked ~/.herdr/CLAUDE.md → ~/cofoundy/CLAUDE.md (herdr worktrees load the workspace rules)"
+    fi
+
+    # Output styles (modo André): the template's outputStyle names one of these.
+    local styles_src="$DOTFILES/shared/claude/output-styles"
+    if [[ -d "$styles_src" ]]; then
+        mkdir -p "$claude_dir/output-styles"
+        for style in "$styles_src"/*.md; do
+            ln -sfn "$style" "$claude_dir/output-styles/$(basename "$style")"
+            success "Linked output style: $(basename "$style" .md)"
+        done
     fi
 
     # Symlink personal skills from dotfiles into ~/.claude/skills/
