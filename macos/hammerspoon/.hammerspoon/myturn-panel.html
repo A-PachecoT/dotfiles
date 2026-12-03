@@ -3,15 +3,23 @@
 <head>
 <meta charset="utf-8">
 <style>
+  /* Vestido como las ventanas emergentes de StableBar (tema Glass): mismos tokens, claro y oscuro según el sistema.
+     Fuente: /Applications/StableBar.app/Contents/Resources/themes/glass/config.json (tokens + popupDefaults). */
   :root {
-    --bg: #2e3440; --line: #434c5e; --row: #3b4252; --text: #e5e9f0; --dim: #9aa3b5;
-    --green: #a3be8c; --yellow: #ebcb8b; --red: #bf616a; --accent: #88c0d0;
+    --bg1: #f6f8fcf2; --bg2: #e9eef6f2; --line: #0f1d2e1f; --row: #ffffffd9; --track: #0f1d2e12; --text: #0f1d2e;
+    --dim: #0f1d2eb3; --green: #1f8a3c; --yellow: #b05300; --red: #c81e2a; --accent: #1e6ff0; --sel: #1e6ff01a;
+    --shadow: 0 10px 36px #0f1d2e2e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg1: #272c36f2; --bg2: #1b1f27f2; --line: #eef3fa1f; --row: #ffffff1a; --track: #eef3fa14; --text: #eef3fa;
+      --dim: #eef3faad; --green: #6fd08c; --yellow: #ffb35c; --red: #ff7a70; --accent: #7cc4ff; --sel: #7cc4ff24;
+      --shadow: 0 10px 36px #00000080; }
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: transparent; font: 14px -apple-system, "SF Pro Text", system-ui, sans-serif;
+  html, body { margin: 0; background: transparent; font: 13px -apple-system, "SF Pro Text", system-ui, sans-serif;
     color: var(--text); -webkit-user-select: none; overflow: hidden; }
-  #card { position: relative; overflow: hidden; margin: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
-    box-shadow: 0 12px 32px rgba(0,0,0,.45); padding: 12px;
+  #card { position: relative; overflow: hidden; margin: 6px; background: linear-gradient(180deg, var(--bg1), var(--bg2)); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow); padding: 14px;
     display: flex; flex-direction: column; max-height: var(--maxh, 9999px); }
   /* más tareas que pantalla: el panel tope a la pantalla y la lista scrollea */
   #list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -20,15 +28,15 @@
   .new { display: flex; gap: 8px; flex-shrink: 0; }
   .new input { flex: 1; background: var(--row); border: 1px solid var(--line); border-radius: 9px; color: var(--text);
     font: inherit; padding: 9px 11px; outline: none; -webkit-user-select: text; }
-  .new input:focus { border-color: var(--accent); }
+  .new input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--sel); }
   button { font: inherit; color: var(--text); background: var(--row); border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
-  button:hover { border-color: var(--accent); }
+    border-radius: 7px; padding: 5px 10px; cursor: pointer; white-space: nowrap; font-weight: 600; }
+  button:hover { background: var(--track); }
   .prio { min-width: 38px; font-weight: 700; }
   .p1 { color: var(--red); } .p2 { color: var(--yellow); } .p0 { color: var(--dim); font-weight: 400; }
-  .label { margin: 14px 2px 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--dim); }
+  .label { margin: 14px 4px 6px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--dim); }
   .row { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 9px; }
-  .row:hover { background: rgba(255,255,255,.04); }
+  .row:hover { background: var(--track); }
   .dot { width: 14px; text-align: center; font-size: 12px; color: var(--dim); }
   .waiting .dot, .waiting .say { color: var(--green); }
   .main { flex: 1; min-width: 0; }
@@ -41,17 +49,17 @@
     text-overflow: ellipsis; }
   .act { min-width: 74px; }
   .waiting .act { border-color: var(--green); color: var(--green); }
-  .icon { padding: 6px 8px; color: var(--dim); }
+  .icon { padding: 5px 8px; color: var(--dim); font-weight: 400; }
   /* cargando: barra fina arriba mientras el CLI responde; skeleton si todavía no hay nada que mostrar */
   #bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; opacity: 0; transition: opacity .2s; }
   #bar.on { opacity: 1; background: linear-gradient(90deg, transparent, var(--accent), transparent);
     background-size: 40% 100%; background-repeat: no-repeat; animation: slide 1s linear infinite; }
   @keyframes slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
   .sk { height: 46px; margin: 6px 0; border-radius: 9px; background: linear-gradient(90deg, var(--row) 30%,
-    #434c5e 50%, var(--row) 70%); background-size: 300% 100%; animation: shimmer 1.2s ease-in-out infinite; }
+    var(--track) 50%, var(--row) 70%); background-size: 300% 100%; animation: shimmer 1.2s ease-in-out infinite; }
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
   /* teclado: fila elegida (j/k) y su botón elegido (h/l) */
-  .row.sel { background: rgba(136,192,208,.10); box-shadow: inset 2px 0 0 var(--accent); }
+  .row.sel { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
   .row.sel .cur { outline: 2px solid var(--accent); outline-offset: 1px; }
   .row.sel .title.cur { outline-offset: 3px; border-radius: 4px; }
   .find { display: none; margin-top: 8px; flex-shrink: 0; }
@@ -74,7 +82,7 @@
   .say input { width: 55%; background: var(--row); border: 1px solid var(--accent); border-radius: 6px;
     color: var(--text); font: inherit; font-size: 12px; padding: 2px 6px; outline: none; -webkit-user-select: text; }
   .say .hint { margin-left: 8px; }
-  #toast { flex-shrink: 0; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(163,190,140,.15);
+  #toast { flex-shrink: 0; margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--track);
     color: var(--green); display: none; text-align: center; }
 </style>
 </head>

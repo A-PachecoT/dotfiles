@@ -223,8 +223,8 @@ dueño y `end_date` = caducidad; `brain tarea add`), y myturn lo trae como una f
 |---|---|
 | CLI, store, estados, foco, poda | `scripts/tk` (→ `~/.local/bin/tk` en ambas cajas) |
 | Hook de registro | `myturn track` en `UserPromptSubmit` (`shared/claude/settings.template.json`) |
-| Barra (etiqueta + clic abre el panel) | `macos/sketchybar/.config/sketchybar/items/myturn.sh` + `plugins/myturn.sh` |
-| Panel del widget (clic / ⌥T) y salto ⌥G | `macos/hammerspoon/.hammerspoon/myturn.lua` + `myturn-panel.html` (webview: sketchybar no tiene campos de texto) |
+| Barra (etiqueta + clic abre el panel) | StableBar desde 2026-12-03: widget `myturn` en `macos/stablebar/.config/stablebar/config.json`, que corre `myturn bar` (JSON; solo el punto lleva color) y se refresca con el evento `myturn_update`. SketchyBar de respaldo: `macos/sketchybar/.config/sketchybar/items/myturn.sh` + `plugins/myturn.sh` |
+| Panel del widget (clic / ⌥T) y salto ⌥G | `macos/hammerspoon/.hammerspoon/myturn.lua` + `myturn-panel.html` (webview: así conserva las teclas hjkl; las ventanas nativas de StableBar solo navegan con Tab y flechas). Va vestido con los tokens del tema Glass de StableBar, claro u oscuro según el sistema (André, 2026-12-03: «sí, vestirlo») |
 | Skill para agentes | `shared/claude/skills/myturn/SKILL.md` |
 | Espejo en Obsidian | `myturn obsidian` + `linux/myturn/.config/systemd/user/myturn-obsidian.{service,timer}` (Arch, cada minuto) |
 | Datos | repo privado `A-PachecoT/tasks` en `~/tasks` (`events.jsonl`; `state.json` derivado) |
@@ -260,7 +260,8 @@ Todo cambio sigue este loop; cierra con los tests en verde, commit + push de dot
 | Tocas | Verifica / despliega |
 |---|---|
 | `scripts/myturn` | `uv run --with pytest pytest scripts/tests/` y `ruff check --select E,F,I,B --line-length 120 scripts/myturn` (gates: córrelos solos, sin pipes). Mac: nada más (el symlink ya apunta al repo). Arch: `ssh andre-arch 'cd ~/dotfiles && git pull --rebase'` |
-| La barra (`items/myturn.sh`, `plugins/myturn.sh`) | `sketchybar --reload`. Archivo nuevo en el paquete → `cd ~/dotfiles/macos && stow -R -t ~ sketchybar` (los links son por archivo) |
+| La barra en StableBar (`myturn bar`, widget `myturn`) | `StableBar --refresh myturn`; la configuración con `StableBar --validate`. Ojo: el asistente de inicio de StableBar reescribe `config.json` (es un symlink al repo); revisa el diff antes de commitear |
+| La barra en SketchyBar (`items/myturn.sh`, `plugins/myturn.sh`) | `sketchybar --reload`. Archivo nuevo en el paquete → `cd ~/dotfiles/macos && stow -R -t ~ sketchybar` (los links son por archivo) |
 | El panel (`myturn.lua`, `myturn-panel.html`) | recarga Hammerspoon **en segundo plano**: `(perl -e 'alarm 4; exec @ARGV' hs -c 'hs.reload()' >/dev/null 2>&1 &)` — un `hs -c 'hs.reload()'` normal se cuelga. Abrir: `open -g hammerspoon://myturn-panel`. Probar sin clics: `hs -c 'require("myturn").eval([[document.title]])'` → resultado en `~/.cache/myturn/panel.log` |
 | El sync con Obsidian | en el Arch: `myturn obsidian` (una pasada, imprime qué hizo); `journalctl --user -u myturn-obsidian -n 20`; `systemctl --user list-timers myturn-obsidian.timer` |
 | El hook | `echo '{"session_id":"x"}' \| myturn track` no debe imprimir nada |
