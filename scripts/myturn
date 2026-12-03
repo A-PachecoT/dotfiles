@@ -1602,13 +1602,17 @@ def sketchybar(st: dict) -> None:
 
 
 STABLEBAR = "/Applications/StableBar.app/Contents/MacOS/StableBar"
+BAR_DOT = {"green": "#30d158", "yellow": "#ff9f0a", "red": "#ff453a"}  # colores de sistema: se ven en claro y oscuro
 
 
 def bar_json(st: dict) -> str:
     """La misma etiqueta de la barra, en el JSON de un widget script de StableBar (prueba lado a lado con sketchybar)."""
     dot, color, label = bar_label(st)
-    return json.dumps({"text": label, "icon": "circle.fill" if dot == "●" else "circle",
-                       "color": "#" + C[color][4:]}, ensure_ascii=False)
+    # Solo el punto lleva el color (styles.dot); el texto usa el del tema, legible sobre barra clara u oscura.
+    out = {"text": label, "icon": "circle.fill" if dot == "●" else "circle"}
+    if color in BAR_DOT:
+        out["styles"] = {"dot": {"foreground": BAR_DOT[color]}}
+    return json.dumps(out, ensure_ascii=False)
 
 
 def stablebar_refresh() -> None:

@@ -110,7 +110,21 @@
       "overflow": "never",
       "position": "notchLeft",
       "timeout": 15,
-      "type": "script"
+      "type": "script",
+      "layout": {
+        "children": [
+          {
+            "source": "icon",
+            "styleSource": "dot",
+            "type": "symbol"
+          },
+          {
+            "field": "text",
+            "type": "field"
+          }
+        ],
+        "type": "row"
+      }
     },
     {
       "command": "~/.config/stablebar/widgets/audio-mode.sh",
@@ -126,7 +140,8 @@
     {
       "id": "meetings",
       "position": "right",
-      "type": "calendar"
+      "type": "calendar",
+      "details": true
     }
   ],
   "bar": {
@@ -174,7 +189,9 @@
         "Main Calendar",
         "Work"
       ],
-      "type": "calendar"
+      "type": "calendar",
+      "todayOnly": false,
+      "lookahead": 2
     }
   }
 }
