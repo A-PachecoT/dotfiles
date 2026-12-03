@@ -66,6 +66,23 @@ done
 
 find "$RAIZ"/*/_diag -type f -mtime +"$DIAG_DIAS" -delete 2>/dev/null || true
 
+# Versiones viejas del runner: la autoactualización deja `bin.<vieja>/` y `externals.<vieja>/`
+# (~680 MB por runner) y solo re-apunta los symlinks `bin` y `externals`. 2026-12-03: 7,4 GB de
+# 2.338.0 en 13 runners con el disco al 88 %. Se borra todo `bin.*`/`externals.*` al que no apunte
+# su symlink; un runner sin symlinks (deshabilitado, layout viejo) no se toca.
+for dir in "$RAIZ"/*/; do
+  dir=${dir%/}
+  [ -L "$dir/bin" ] && [ -L "$dir/externals" ] || continue
+  bin_vivo=$(readlink -f "$dir/bin"); ext_vivo=$(readlink -f "$dir/externals")
+  for v in "$dir"/bin.* "$dir"/externals.*; do
+    [ -d "$v" ] || continue
+    [ "$v" = "$bin_vivo" ] || [ "$v" = "$ext_vivo" ] && continue
+    pgrep -f "$v/" >/dev/null && continue
+    echo "$(basename "$dir"): versión vieja $(basename "$v") ($(du -sm "$v" | cut -f1) MB)"
+    rm -rf "$v"
+  done
+done
+
 # Las cachés las comparten todos los runners: sólo se borran sin ningún job en curso.
 if [ "$(uso)" -ge "$UMBRAL_PCT" ] && id "$USUARIO" >/dev/null 2>&1 && ! pgrep -f "$RAIZ/.*/bin[^/]*/Runner.Worker" >/dev/null; then
   casa=$(getent passwd "$USUARIO" | cut -d: -f6)

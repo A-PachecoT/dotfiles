@@ -6,6 +6,8 @@ for n in docker-hygiene runner-hygiene; do
   install -m 0755 "$here/$n.sh" "/usr/local/sbin/$n.sh"
   install -m 0644 "$here/$n.service" "$here/$n.timer" /etc/systemd/system/
 done
+install -m 0644 "$here/staging-logs.logrotate" /etc/logrotate.d/cofoundy-staging-logs
+logrotate --debug /etc/logrotate.d/cofoundy-staging-logs 2>&1 | grep -q 'error' && { echo "logrotate: config inválida" >&2; exit 1; }
 systemctl daemon-reload
 systemctl enable --now docker-hygiene.timer runner-hygiene.timer
 systemctl list-timers docker-hygiene.timer runner-hygiene.timer --no-pager

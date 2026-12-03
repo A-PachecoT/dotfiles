@@ -1,0 +1,13 @@
+# Logs de los stagings de hq (Tracta, Motor): systemd los escribe con `append:` y nadie los rotaba.
+# 2026-12-03: backend.log de Tracta en 600 MB. copytruncate porque systemd mantiene el fd abierto.
+/home/andre/cofoundy/.staging/logs/*.log /home/andre/cofoundy/.staging/motor/logs/*.log {
+    su andre andre
+    daily
+    maxsize 100M
+    rotate 3
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
