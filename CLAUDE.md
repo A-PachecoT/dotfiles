@@ -63,9 +63,8 @@ Startup (via dev-startup.sh):
 ├── Workspace 1: Zen (browser)
 ├── Workspace 2: Ghostty → herdr (Mac)        [pinned, `h`; Arch y cofoundy-hq
 │                                               adentro como máquinas de herdr]
-├── Workspace 9: Obsidian + Ghostty → tmux session "notes"  [pinned]
-└── Workspaces 4/5/6/7/10: pool for the remaining tmux sessions,
-    assigned dynamically + stickily (workspace-sticky-map.sh)
+└── (since 2026-12-03 nothing else: tmux sessions — notes on WS9 and the
+    sticky pool 4/5/6/7/10 — open only with `dev-startup.sh --tmux`)
 
 Pinned windows carry a fixed title (`--title=` for herdr, the session
 name for tmux); AeroSpace routes them by that title. Pooled sessions are
@@ -852,9 +851,8 @@ after-startup-command = [
 - herdr on the Mac (`h`) → workspace 2. The Arch box and cofoundy-hq are herdr
   machines inside it (`herdr machine list`); the old `ha` window on workspace 3
   is gone since 2026-10-17
-- tmux `notes` → workspace 9 (alongside Obsidian)
-
-Then it discovers the remaining tmux sessions — local ones from the last
+- Nothing else by default since 2026-12-03. With `--tmux` it also opens tmux
+  `notes` → workspace 9 (alongside Obsidian), and then it discovers the remaining tmux sessions — local ones from the last
 tmux-resurrect snapshot, remote ones over SSH to the Arch box — and places each
 in the `4 5 6 7 10` pool via `workspace-sticky-map.sh` (a session keeps the
 workspace it got last boot). `cofoundy` is deliberately excluded: workspace 2

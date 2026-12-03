@@ -7,6 +7,8 @@
 # and left untouched (not even re-moved -- moving it would scramble a layout
 # the user has since arranged). `--force` opts back into unconditional spawn.
 #
+# By default only herdr opens (since 2026-12-03); everything below about tmux
+# sessions applies only with `--tmux`.
 # Fixed windows always get their pinned slots: herdr on the Mac (`h`) -> WS2,
 # tmux `notes` -> WS9. The Arch box and cofoundy-hq show up inside `h` as herdr
 # machines (`herdr machine add`), so the old `ha` window on WS3 is gone
@@ -31,10 +33,12 @@ mkdir -p "$(dirname "$LOG_FILE")"
 
 DRY_RUN=0
 FORCE=0
+TMUX_SESSIONS=0
 for arg in "$@"; do
 	case "$arg" in
 	--dry-run) DRY_RUN=1 ;;
 	--force) FORCE=1 ;; # spawn windows even if one already exists
+	--tmux) TMUX_SESSIONS=1 ;; # also restore tmux sessions (off by default since 2026-12-03)
 	esac
 done
 
@@ -185,6 +189,14 @@ launch_herdr_session() {
 # --- Fixed windows ---
 sleep 0.5
 launch_herdr_session herdr-mac 2 h
+
+# Since 2026-12-03 boot opens only herdr: André works inside herdr and the
+# tmux windows (notes, basalt from the Arch box, the resurrect pool) were
+# noise. `--tmux` brings the old behaviour back.
+if [ "$TMUX_SESSIONS" -eq 0 ]; then
+	log "tmux sessions skipped (pass --tmux to restore notes + the dynamic pool)"
+	exit 0
+fi
 launch_local_session notes 9
 
 # --- Discover variable sessions ---
