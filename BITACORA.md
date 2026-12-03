@@ -133,3 +133,10 @@ Siguiente foco: cerrar el trial de Herdr, mantener fixes cross-platform en `shar
 - Validación: los 64 tests de myturn pasan; la captura de la barra muestra los espacios 1/8/9 con íconos, myturn, CPU, audio, batería, «Design review» y el reloj.
 - Volver a SketchyBar: en `.aerospace.toml` reponer `'exec-and-forget sketchybar'`, quitar el `.disabled` del plist, correr `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/homebrew.mxcl.sketchybar.plist` y luego `StableBar --quit`.
 - Learning: el asistente de inicio de StableBar mete widgets temporales encima del `config.json` (`sessionEdits`); `StableBar --reset` los descarta. En una pantalla con muesca, `center` se une a la derecha y desborda; usa `notchLeft`.
+
+## 2026-12-03 — arrastrar una ventana a otro monitor ya no teletransporta el mouse
+
+- Contexto: al arrastrar una ventana al otro monitor, con el clic aún apretado, el cursor saltaba al centro de otra ventana y había que volver a buscarlo al soltar. Se intentó arreglar en 2025-10 (`e596779`, apagando el mouse-follows-focus) y volvió en 2026-05 (`e2d4177`, al reactivarlo).
+- Causa (leída en el código de AeroSpace 0.21.3, `mouse/moveWithMouse.swift`): con el botón abajo, AeroSpace cambia la ventana tileada de workspace A MEDIA ARRASTRADA (`window.bind`). Eso dispara `on-focus-changed` / `on-focused-monitor-changed`, y el `move-mouse *-lazy-center` de ahí postea un `mouseMoved` que mueve el cursor.
+- Shipeó: `scripts/aerospace-mouse-follow` + `scripts/mouse-button-down.swift` (binario de 3 ms en `~/.cache/dotfiles/`, se compila solo). Los dos callbacks pasan por el script, que no mueve nada si el botón izquierdo está apretado y deja una línea en `~/Library/Logs/aerospace-mouse-follow.log` cada vez que lo salta.
+- Validación: cambiar de foco con `aerospace focus` entre monitores sigue llevando el mouse (−1212,365 → 756,508 → −936,509). La arrastrada real la confirma André; la prueba es que aparezca `skip` en el log.

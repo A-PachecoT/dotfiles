@@ -24,8 +24,11 @@ default-root-container-layout = 'tiles'
 default-root-container-orientation = 'auto'
 
 
-on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
-on-focus-changed = ['move-mouse window-lazy-center']
+# El mouse sigue al foco, pero NO mientras arrastras una ventana (el clic apretado):
+# AeroSpace cambia la ventana de monitor a media arrastrada y un move-mouse directo
+# teletransportaba el cursor. El script lo salta si el botón izquierdo está abajo.
+on-focused-monitor-changed = ['exec-and-forget $HOME/dotfiles/scripts/aerospace-mouse-follow monitor-lazy-center']
+on-focus-changed = ['exec-and-forget $HOME/dotfiles/scripts/aerospace-mouse-follow window-lazy-center']
 
 # Automatically unhide hidden apps
 automatically-unhide-macos-hidden-apps = true
