@@ -116,3 +116,12 @@ Siguiente foco: cerrar el trial de Herdr, mantener fixes cross-platform en `shar
 - Shipeó: `scripts/dev-startup.sh` abre solo herdr; las sesiones tmux quedan detrás de `--tmux` (reversible, helpers intactos). CLAUDE.md actualizado.
 - Validación: `dev-startup.sh --dry-run --force` → solo herdr; con `--tmux` → herdr + notes + basalt, como antes.
 - Espacio: `/space-clean` fase automática liberó 2.6 GB (uv, Playwright, go, Spotify); quedan 52 GB libres, suficiente para macOS 27.2.1 (12.6 GB de descarga).
+
+## 2026-12-03 — auditoría post-update a macOS 27.2.1
+
+- Contexto: tras la update «algunas cosas dejaron de funcionar».
+- Causa: la update borró los login items. Solo quedó Bitwarden; AeroSpace, Hammerspoon, Raycast, Flux y Wispr Flow no arrancaron (sin AeroSpace tampoco corre `dev-startup.sh`, así que no abría herdr).
+- Arreglado: las 5 apps lanzadas y re-registradas al inicio (AeroSpace y Flux solos al abrir; `hs.autoLaunch(true)`; Raycast y Wispr Flow por System Events). Verificá: `osascript -e 'tell application "System Events" to get the name of every login item'`.
+- Verificado vivo: AeroSpace responde y abrió `herdr-mac`; Hammerspoon con accesibilidad y audio (fifine de entrada); SketchyBar recargada con myturn; Colima + `docker run hello-world` OK (no arranca solo, igual que antes); SSH al Arch y máquinas de herdr OK; clang compila; `tailscale` CLI subido a 1.106.3 (no coincidía con el app).
+- Pendiente (pide contraseña, no lo puede hacer un agente): Command Line Tools 27.2 — `softwareupdate -i "Command Line Tools for Xcode 27.2-27.2"` o desde Ajustes. Hoy compila igual porque `xcode-select` apunta a Xcode.app.
+- Nota: load ~60 los primeros minutos es Spotlight/suggestd reindexando tras la update; baja solo.
