@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.20.0/stablebar.schema.json",
+  "theme": { "id": "glass" },
+  "widgets": [
+    { "id": "spaces", "type": "workspaces", "position": "left" },
+    { "id": "app", "type": "activeApp", "position": "left" },
+    {
+      "id": "myturn", "type": "script", "position": "center",
+      "command": "~/.local/bin/myturn bar", "interval": 20, "timeout": 15,
+      "events": ["myturn_update", "wake"],
+      "onClick": "open -g 'hammerspoon://myturn-panel'"
+    },
+    { "id": "system", "type": "system", "position": "right" },
+    {
+      "id": "audio-mode", "type": "script", "position": "right",
+      "command": "~/.config/stablebar/widgets/audio-mode.sh", "interval": null,
+      "events": ["outputDeviceChange"],
+      "onClick": "/Applications/Hammerspoon.app/Contents/Frameworks/hs/hs -c 'toggleAudioMode()'"
+    },
+    { "id": "sound", "type": "audio", "position": "right", "details": true },
+    { "id": "battery", "type": "battery", "position": "right" },
+    { "id": "meetings", "type": "calendar", "position": "right" },
+    { "id": "clock", "type": "clock", "position": "right", "format": "EEE d MMM  HH:mm" }
+  ]
+}

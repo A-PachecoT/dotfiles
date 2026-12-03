@@ -98,6 +98,12 @@ def test_bar_label(mt):
     assert mt.bar_label(state(mt, [agent("s1", "idle")])) == ("●", "green", "Fix webhook · te espera")
 
 
+def test_bar_json_stablebar(mt):
+    mt.emit("add", "w", title="Fix webhook", link=link(mt, "s1"))
+    out = json.loads(mt.bar_json(state(mt, [agent("s1", "idle")])))
+    assert out == {"text": "Fix webhook · te espera", "icon": "circle.fill", "color": "#a3be8c"}
+
+
 def test_link_here_binds_session_and_merges_hook_task(mt, monkeypatch):
     mt.emit("add", "task", title="Cotización Ecoverde")
     mt.emit("add", "hook", title="sesión", source="agent", link=link(mt, "s9"))
