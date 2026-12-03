@@ -61,8 +61,8 @@ Open laptop → everything restored → `tw .` → coding in 5 seconds.
 ```
 Startup (via dev-startup.sh):
 ├── Workspace 1: Zen (browser)
-├── Workspace 2: Ghostty → herdr (Mac)        [pinned, `h`; Arch y cofoundy-hq
-│                                               adentro como máquinas de herdr]
+├── Herdr app (en segundo plano; Arch y cofoundy-hq adentro como máquinas;
+│              sin ventana de Ghostty desde 2026-12-03, `--ghostty-herdr` la vuelve a abrir)
 └── (since 2026-12-03 nothing else: tmux sessions — notes on WS9 and the
     sticky pool 4/5/6/7/10 — open only with `dev-startup.sh --tmux`)
 
@@ -847,8 +847,9 @@ after-startup-command = [
 ]
 ```
 
-**dev-startup.sh** launches the pinned Ghostty windows:
-- herdr on the Mac (`h`) → workspace 2. The Arch box and cofoundy-hq are herdr
+**dev-startup.sh** opens the Herdr app (`open -ga Herdr`, no Ghostty window
+since 2026-12-03; `--ghostty-herdr` brings back the old Ghostty `h` window on WS2):
+- herdr on the Mac. The Arch box and cofoundy-hq are herdr
   machines inside it (`herdr machine list`); the old `ha` window on workspace 3
   is gone since 2026-10-17
 - Nothing else by default since 2026-12-03. With `--tmux` it also opens tmux

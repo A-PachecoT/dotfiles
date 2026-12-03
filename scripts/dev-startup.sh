@@ -7,8 +7,9 @@
 # and left untouched (not even re-moved -- moving it would scramble a layout
 # the user has since arranged). `--force` opts back into unconditional spawn.
 #
-# By default only herdr opens (since 2026-12-03); everything below about tmux
-# sessions applies only with `--tmux`.
+# By default only the Herdr app opens (since 2026-12-03; no Ghostty window
+# unless `--ghostty-herdr`); everything below about tmux sessions applies
+# only with `--tmux`.
 # Fixed windows always get their pinned slots: herdr on the Mac (`h`) -> WS2,
 # tmux `notes` -> WS9. The Arch box and cofoundy-hq show up inside `h` as herdr
 # machines (`herdr machine add`), so the old `ha` window on WS3 is gone
@@ -34,11 +35,13 @@ mkdir -p "$(dirname "$LOG_FILE")"
 DRY_RUN=0
 FORCE=0
 TMUX_SESSIONS=0
+GHOSTTY_HERDR=0
 for arg in "$@"; do
 	case "$arg" in
 	--dry-run) DRY_RUN=1 ;;
 	--force) FORCE=1 ;; # spawn windows even if one already exists
 	--tmux) TMUX_SESSIONS=1 ;; # also restore tmux sessions (off by default since 2026-12-03)
+	--ghostty-herdr) GHOSTTY_HERDR=1 ;; # herdr TUI in Ghostty instead of the Herdr app
 	esac
 done
 
@@ -187,8 +190,18 @@ launch_herdr_session() {
 }
 
 # --- Fixed windows ---
+# Since 2026-12-03 André works in the Herdr app (~/Applications/Herdr.app),
+# not herdr inside Ghostty: boot opens the app in the background (-g, no
+# focus steal; a no-op if it is already running). `--ghostty-herdr` brings
+# back the old Ghostty window titled herdr-mac on WS2.
 sleep 0.5
-launch_herdr_session herdr-mac 2 h
+if [ "$GHOSTTY_HERDR" -eq 1 ]; then
+	launch_herdr_session herdr-mac 2 h
+elif [ "$DRY_RUN" -eq 1 ]; then
+	log "dry-run: open -ga Herdr (app)"
+else
+	open -ga Herdr && log "opened Herdr app" || log "warning: could not open Herdr app"
+fi
 
 # Since 2026-12-03 boot opens only herdr: André works inside herdr and the
 # tmux windows (notes, basalt from the Arch box, the resurrect pool) were
