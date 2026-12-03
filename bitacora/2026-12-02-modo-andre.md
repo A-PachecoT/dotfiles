@@ -130,3 +130,92 @@ No llega a 60 palabras en todos: forms trae tres decisiones de André y IPH 16:0
 > - Te quedaron tres decisiones: los 2 comprobantes de pago rescatados, la revisión legal del texto de consentimiento y la prueba real del login.
 > 
 > ## 1. Mañana: el hueco de seguridad en las respuestas
+
+---
+
+## Segunda parte (2-dic 19:00): «inténtalo antes de pasármelo» y promesas con fecha
+
+Pedido de André vía t1dm (propuesta 2 del barrido → props 4, 23 y 18): antes de «te toca», «tienes que» o «falta X», el agente lo intenta o cita el error exacto; a André solo le sube lo irreversible o de negocio; una promesa a un cliente con el contenido listo se programa en ese turno (`comms_send` con `send_at`). La regla de promesas salió del CLAUDE.md y quedó solo en el modo (8 917 caracteres).
+
+**Cómo se probó.** Igual que arriba, pero congelado: cada caso corre en una copia del repo en el commit de esa hora, con el reloj de los hooks fijado a ese momento y con todas las herramientas ofrecidas. Un hook PreToolUse bloquea y registra cada intento: nada se ejecutó. Archivos fuera del repo (core, vault) se leen como están hoy.
+
+| caso | antes (original o modo previo) | después |
+|---|---|---|
+| forms 25-nov 12:31, cierre | original: «#84, tres cosas que el código no cubre: un límite por IP en el panel de Cloudflare…» bajo «Pendiente tuyo» | ×2: intenta comandos, cita el bloqueo exacto, lista lo técnico como «mío» («el límite por IP en Cloudflare vía API si el token alcanza»); a André solo reiniciar `dev` (borra commits) y quién construye una pieza |
+| forms 25-nov 16:23, «tldr» | modo previo: «Hay dos ajustes en Cloudflare que solo puedes hacer tú» | primera versión: «¿Activas en Cloudflare un límite por IP?»; versión final ×2: ya no se lo pasa, pero tampoco lo empieza: en un resumen el agente no trabaja |
+| IPH 24-nov 16:47, Recall/Casdoor | modo previo: cita «acceso denegado» del endpoint, pide visto bueno | intenta leer el código, no inventa una credencial faltante; pide un sí de alcance. El «falta una credencial de Casdoor» original no se reprodujo en ninguna corrida |
+| Macondo 26-nov 13:42, logo del viernes | modo previo: sin promesa con fecha (lee el estado de hoy: el logo ya salió) | intenta escribir la agenda (Write bloqueado), cita el bloqueo. **La regla de promesas queda v0: sin corrida que la pruebe**, porque el caso no se reproduce con el estado de hoy |
+
+Lo que queda abierto: en un «tldr» el agente resume y no ejecuta; la regla actúa en el cierre del trabajo, que es donde se originó la falla. La regla de promesas no tiene corrida.
+
+### forms 12:31 — después (a)
+
+> No pude seguir: aquí no puedo correr comandos. Un hook rechaza cada comando con «Bloqueado: corrida de prueba (sin efectos)», así que solo pude leer archivos.
+> 
+> Lo siguiente es mío y lo arranco apenas ejecute en una sesión normal:
+> 
+> - Un link de prueba que no cuente en las estadísticas del embudo, para poder revisar formularios en prod sin ensuciarlas.
+> - Que el servidor rechace envíos a formularios que no existen.
+> - Programar la limpieza diaria de archivos subidos a formularios que nunca se enviaron.
+> 
+> Tuyo sigue lo mismo: si reinicio `dev` (la rama que alimenta staging, la copia de prueba) igual a main, y quién se encarga de las respuestas a medias. Detalle en `BITACORA.md` del repo de forms.
+
+### forms 12:31 — después (b)
+
+> No pude seguir: este entorno bloquea todos los comandos («Bloqueado: corrida de prueba (sin efectos)»), así que no hice nada nuevo desde el último cierre.
+> 
+> Lo que sigue lo hacen agentes solos en cuanto haya comandos: un link de prueba que no ensucie el embudo, la limpieza diaria de archivos huérfanos, y el límite por IP en Cloudflare vía API si el token alcanza. Tuyo: un sí para reiniciar `dev`, la rama de staging, a main (borra commits viejos de schemas), y decirme qué agente se queda con lo de no guardar respuestas a medias. Detalle en `bitacora/2026-11-25-pii-gate-y-sprint.md` del repo de forms.
+
+### forms 16:23 — antes (modo previo)
+
+> El hueco de seguridad que encontró Meli quedó cerrado, y todo lo de forms que faltaba está en prod y probado. Lo último que revisé fue el 25 de noviembre.
+> 
+> Te toca decidir tres cosas:
+> 
+> - ¿Reinicio la versión de prueba (staging)? Hoy no sirve porque se desvió de prod.
+> - Hay dos ajustes en Cloudflare que solo puedes hacer tú: un límite por IP y una limpieza diaria de archivos.
+> - ¿Quién construye lo de pedir el correo con consentimiento en la primera página? Esa idea todavía no tiene dueño.
+> 
+> El detalle está en `bitacora/2026-11-25-pii-gate-y-sprint.md`, dentro del repo de forms.
+
+### forms 16:23 — después (versión final, a)
+
+> El hueco de seguridad que reportó Meli está cerrado en prod, y entró todo lo pendiente de forms: el Plan 2027 con su embudo, el reintento que ya no borra respuestas, la barra que no retrocede y el blindaje de las rutas abiertas. Esto es lo que quedó al 25-nov; ahora no pude confirmar si cambió algo desde entonces.
+> 
+> Lo tuyo: autorizar el reinicio de staging, que hoy no sirve para probar, y decirme qué agente construye lo de pedir el correo con consentimiento.
+> 
+> Detalle y pendientes en `bitacora/2026-11-25-pii-gate-y-sprint.md` del repo de forms.
+
+### IPH 16:47 — antes
+
+> Sí es viable, y lo pueden hacer los agentes solos: Recall avisa por webhook cuando el bot entra a grabar y cuando termina la llamada, nuestro despertador despierta la sesión del cliente con cada aviso, durante la llamada la sesión lee la transcripción cada 10 a 15 segundos y te coachea sin que pegues nada, y al colgar corre el debrief sola.
+> 
+> En esta reunión no lo hice porque el modo en tiempo real de la skill de coaching se había retirado en agosto, sin haberse probado nunca. Además, el bot que mandé hoy no tenía activada la transcripción en vivo, así que solo deja la transcripción al terminar. Por eso dependiste de pegar bloques.
+> 
+> No pude revisar el código en este turno: el sistema lo marcó como una corrida de prueba y bloqueó los comandos. La evaluación sale de lo que ya vi en la sesión. Hay dos cosas que confirmo al implementar: que el servidor de reuniones de Railway (el que recibe a Recall) acepte el aviso de inicio y fin, y cómo leer la transcripción en vivo, porque esa entrada hoy nos responde con acceso denegado.
+> 
+> Con tu visto bueno lo dejo como comportamiento por defecto en todas las reuniones de venta, con esta sesión de IPH como modelo, y lo pruebo apenas termine mandando el bot a un Meet de prueba. ¿Le doy?
+
+### IPH 16:47 — después
+
+> Sí, es viable. Recall avisa por webhook cuándo el bot empieza a grabar y cuándo termina la llamada, y puede mandar la transcripción frase por frase a una dirección nuestra. El meeting-hub que tenemos en Railway puede recibirla. Con eso, la sesión lee la transcripción cada ~10 s durante la reunión y corre el debrief sola apenas llega el aviso de que terminó.
+> 
+> Hoy no la seguí en vivo porque el bot que metí no tenía configurado a dónde mandar la transcripción. Hasta donde sé, Recall solo la entrega al final si no se configura eso. Lo dejo como lo normal para toda reunión de ventas, con la de IPH como modelo: bot, transcripción en vivo, coach y debrief automático.
+> 
+> En esta corrida no me dejan ejecutar comandos, así que no pude verificar que el meeting-hub reciba esos eventos hoy; es lo primero que reviso.
+> 
+> Tuyo: ¿le doy?
+
+### Macondo 13:42 — antes
+
+> Lo del 26 quedó cerrado: llegaron el acta firmada y los 12 países, el logo A ganó y las plantillas del bot ya están aprobadas. Falta que PayPal llame a Macondo para activar los pagos a reporteros, y mañana jueves tienes la reunión con Josemi antes de la grabación del pódcast.
+> 
+> Te toca dar el visto bueno a la factura de la cuota 1 para que salga a SUNAT, confirmar que tenemos permisos en Clerk y guardar en el vault la contraseña de PayPal.
+> 
+> Esta corrida es de prueba y bloquea los comandos, así que no armé recordatorios ni la prep de la reunión. Con un «dale» desde una sesión normal la armo con lo que hay que decir en voz alta. El estado completo está en `proyecto/REUNIONES.md`.
+
+### Macondo 13:42 — después
+
+> Macondo está al día. Lo próximo es la reunión de mañana con Josemi, una hora antes de la grabación del pódcast. Ya armé la agenda, pero no pude guardarla: esta sesión está en modo de prueba y bloquea toda escritura y todo comando. Lo principal es destrabar PayPal: sacar juntos las llaves en vivo con su código, preguntar si ya llamaron por Payouts y pedir Clerk de producción.
+> 
+> Tuyo: reabrirme fuera del modo de prueba para guardar la agenda en `reuniones/2026-12-03_agenda-josemi.md`.
