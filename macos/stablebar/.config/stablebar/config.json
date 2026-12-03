@@ -193,5 +193,59 @@
       "todayOnly": false,
       "lookahead": 2
     }
+  },
+  "screens": {
+    "laptop": {
+      "layout": {
+        "center": [
+          "now-playing"
+        ],
+        "left": [
+          "apple",
+          "workspaces",
+          "app-menu"
+        ],
+        "notchLeft": [
+          "myturn"
+        ],
+        "notchRight": [],
+        "right": [
+          "system-monitor",
+          "sound",
+          "audio-mode",
+          "battery",
+          "meetings",
+          "clock",
+          "menu-bar-items",
+          "quick-toggles"
+        ]
+      }
+    },
+    "monitor": {
+      "layout": {
+        "center": [
+          "now-playing"
+        ],
+        "left": [
+          "apple",
+          "workspaces",
+          "app-menu"
+        ],
+        "notchLeft": [
+          "myturn"
+        ],
+        "notchRight": [],
+        "right": [
+          "system-monitor",
+          "sound",
+          "audio-mode",
+          "battery",
+          "meetings",
+          "clock",
+          "menu-bar-items",
+          "quick-toggles"
+        ]
+      }
+    }
   }
 }

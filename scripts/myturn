@@ -1606,7 +1606,7 @@ BAR_DOT = {"green": "#30d158", "yellow": "#ff9f0a", "red": "#ff453a"}  # colores
 
 
 def bar_json(st: dict) -> str:
-    """La misma etiqueta de la barra, en el JSON de un widget script de StableBar (prueba lado a lado con sketchybar)."""
+    """La misma etiqueta de la barra, en el JSON de un widget script de StableBar."""
     dot, color, label = bar_label(st)
     # Solo el punto lleva el color (styles.dot); el texto usa el del tema, legible sobre barra clara u oscura.
     out = {"text": label, "icon": "circle.fill" if dot == "●" else "circle"}
