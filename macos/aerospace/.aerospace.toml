@@ -64,6 +64,11 @@ run = 'layout floating'
 if.app-name-regex-substring = 'iterm'
 run = 'layout floating'
 
+# Wispr Flow (dictado): sus ventanas siempre flotan, nunca se meten al tiling
+[[on-window-detected]]
+if.app-id = 'com.electron.wispr-flow'
+run = 'layout floating'
+
 [[on-window-detected]]
 if.app-name-regex-substring = 'bitwarden'
 run = 'move-node-to-workspace 8'
