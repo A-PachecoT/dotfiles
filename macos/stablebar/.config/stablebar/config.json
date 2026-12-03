@@ -2,24 +2,132 @@
   "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.20.0/stablebar.schema.json",
   "theme": { "id": "glass" },
   "widgets": [
-    { "id": "spaces", "type": "workspaces", "position": "left" },
-    { "id": "app", "type": "activeApp", "position": "left" },
-    {
-      "id": "myturn", "type": "script", "position": "center",
-      "command": "~/.local/bin/myturn bar", "interval": 20, "timeout": 15,
-      "events": ["myturn_update", "wake"],
-      "onClick": "open -g 'hammerspoon://myturn-panel'"
-    },
-    { "id": "system", "type": "system", "position": "right" },
-    {
-      "id": "audio-mode", "type": "script", "position": "right",
-      "command": "~/.config/stablebar/widgets/audio-mode.sh", "interval": null,
-      "events": ["outputDeviceChange"],
-      "onClick": "/Applications/Hammerspoon.app/Contents/Frameworks/hs/hs -c 'toggleAudioMode()'"
-    },
     { "id": "sound", "type": "audio", "position": "right", "details": true },
     { "id": "battery", "type": "battery", "position": "right" },
-    { "id": "meetings", "type": "calendar", "position": "right" },
-    { "id": "clock", "type": "clock", "position": "right", "format": "EEE d MMM  HH:mm" }
-  ]
+    { "id": "clock", "type": "clock", "position": "right", "format": "EEE d MMM  HH:mm" },
+    {
+      "id": "apple",
+      "position": "left",
+      "type": "appleMenu"
+    },
+    {
+      "id": "workspaces",
+      "position": "left",
+      "type": "workspaces"
+    },
+    {
+      "expandOnHover": true,
+      "id": "app-menu",
+      "position": "left",
+      "type": "appMenu"
+    },
+    {
+      "details": true,
+      "id": "system-monitor",
+      "layout": {
+        "children": [
+          {
+            "children": [
+              {
+                "source": "icon",
+                "style": {
+                  "iconSize": 8.5
+                },
+                "type": "symbol"
+              }
+            ],
+            "lineWidth": 2,
+            "role": "meter",
+            "source": "cpu",
+            "style": {
+              "iconSize": 18
+            },
+            "type": "ring"
+          },
+          {
+            "field": "text",
+            "type": "field"
+          },
+          {
+            "children": [
+              {
+                "name": "memorychip",
+                "style": {
+                  "iconSize": 8.5
+                },
+                "type": "symbol"
+              }
+            ],
+            "lineWidth": 2,
+            "role": "meter",
+            "source": "memory",
+            "style": {
+              "iconSize": 18
+            },
+            "type": "ring"
+          },
+          {
+            "children": [
+              {
+                "field": "memory",
+                "type": "field"
+              },
+              {
+                "text": "%",
+                "type": "text"
+              }
+            ],
+            "style": {
+              "spacing": 0
+            },
+            "type": "row"
+          }
+        ],
+        "type": "row"
+      },
+      "position": "right",
+      "type": "system"
+    },
+    {
+      "id": "menu-bar-items",
+      "position": "right",
+      "type": "menuBarItems"
+    },
+    {
+      "id": "quick-toggles",
+      "position": "right",
+      "type": "quickToggles"
+    }
+  ],
+  "bar": {
+    "offset": 0
+  },
+  "packages": [
+    {
+      "enabled": true,
+      "id": "now-playing",
+      "settings": {
+        "barLook": "Compact",
+        "barWidth": 160
+      },
+      "version": "2.0.0"
+    }
+  ],
+  "widgetOrder": [
+    "apple",
+    "workspaces",
+    "app-menu",
+    "now-playing",
+    "system-monitor",
+    "battery",
+    "sound",
+    "clock",
+    "menu-bar-items",
+    "quick-toggles"
+  ],
+  "widgetOverrides": {
+    "now-playing": {
+      "position": "center"
+    }
+  }
 }

@@ -6,7 +6,7 @@ start-at-login = true
 
 # Run commands after startup
 after-startup-command = [
-    'exec-and-forget sketchybar',
+    'exec-and-forget open -a StableBar',  # prueba 2026-12-03; volver: 'exec-and-forget sketchybar' + renombrar el plist .disabled
     'exec-and-forget open -a "Obsidian"',
     'exec-and-forget open -a "Zen"',
     'exec-and-forget open -a "Bitwarden"',

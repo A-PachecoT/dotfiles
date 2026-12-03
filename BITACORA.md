@@ -125,3 +125,11 @@ Siguiente foco: cerrar el trial de Herdr, mantener fixes cross-platform en `shar
 - Verificado vivo: AeroSpace responde y abrió `herdr-mac`; Hammerspoon con accesibilidad y audio (fifine de entrada); SketchyBar recargada con myturn; Colima + `docker run hello-world` OK (no arranca solo, igual que antes); SSH al Arch y máquinas de herdr OK; clang compila; `tailscale` CLI subido a 1.106.3 (no coincidía con el app).
 - Pendiente (pide contraseña, no lo puede hacer un agente): Command Line Tools 27.2 — `softwareupdate -i "Command Line Tools for Xcode 27.2-27.2"` o desde Ajustes. Hoy compila igual porque `xcode-select` apunta a Xcode.app.
 - Nota: load ~60 los primeros minutos es Spotlight/suggestd reindexando tras la update; baja solo.
+
+## 2026-12-03 — StableBar a prueba en lugar de SketchyBar
+
+- Contexto: André preguntó por algo mejor que AeroSpace y SketchyBar. Spaceman (de Anomaly) quedó descartado por ahora: no avisa los cambios de espacio y SketchyBar depende de eso. StableBar (Swift, MIT, `brew install --cask stablebar`) trae listos los espacios de AeroSpace, los popups y los widgets que en SketchyBar se programaron a mano.
+- Shipeó: paquete `macos/stablebar` (espacios, app activa, myturn junto a la muesca, sistema, modo de audio de Hammerspoon, sonido, batería, reunión y reloj); `myturn bar` imprime la etiqueta en JSON para StableBar y `refresh()` le manda `myturn_update`. AeroSpace subió de 0.19.2 a 0.21.3, porque StableBar necesita `aerospace subscribe`. Al arrancar, AeroSpace abre StableBar en vez de sketchybar, y el LaunchAgent de sketchybar quedó renombrado a `.disabled`.
+- Validación: los 64 tests de myturn pasan; la captura de la barra muestra los espacios 1/8/9 con íconos, myturn, CPU, audio, batería, «Design review» y el reloj.
+- Volver a SketchyBar: en `.aerospace.toml` reponer `'exec-and-forget sketchybar'`, quitar el `.disabled` del plist, correr `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/homebrew.mxcl.sketchybar.plist` y luego `StableBar --quit`.
+- Learning: el asistente de inicio de StableBar mete widgets temporales encima del `config.json` (`sessionEdits`); `StableBar --reset` los descarta. En una pantalla con muesca, `center` se une a la derecha y desborda; usa `notchLeft`.
