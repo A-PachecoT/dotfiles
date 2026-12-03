@@ -119,7 +119,7 @@ run = 'layout floating'
     inner.vertical = 8
     outer.left = 10
     outer.bottom = 10
-    outer.top = [{ monitor."VG27VQ" = 45 }, { monitor."Built-in" = 10 }, 10]
+    outer.top = [{ monitor."VG27VQ" = 49 }, { monitor."Built-in" = 14 }, 10]  # StableBar: 10 pt bajo la barra, como los lados
     outer.right = 10
 
 [key-mapping]

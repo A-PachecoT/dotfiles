@@ -97,6 +97,36 @@
       "id": "quick-toggles",
       "position": "right",
       "type": "quickToggles"
+    },
+    {
+      "command": "~/.local/bin/myturn bar",
+      "events": [
+        "myturn_update",
+        "wake"
+      ],
+      "id": "myturn",
+      "interval": 20,
+      "onClick": "open -g 'hammerspoon://myturn-panel'",
+      "overflow": "never",
+      "position": "notchLeft",
+      "timeout": 15,
+      "type": "script"
+    },
+    {
+      "command": "~/.config/stablebar/widgets/audio-mode.sh",
+      "events": [
+        "outputDeviceChange"
+      ],
+      "id": "audio-mode",
+      "interval": null,
+      "onClick": "/Applications/Hammerspoon.app/Contents/Frameworks/hs/hs -c 'toggleAudioMode()'",
+      "position": "right",
+      "type": "script"
+    },
+    {
+      "id": "meetings",
+      "position": "right",
+      "type": "calendar"
     }
   ],
   "bar": {
@@ -117,10 +147,13 @@
     "apple",
     "workspaces",
     "app-menu",
+    "myturn",
     "now-playing",
     "system-monitor",
-    "battery",
+    "audio-mode",
     "sound",
+    "battery",
+    "meetings",
     "clock",
     "menu-bar-items",
     "quick-toggles"
@@ -128,6 +161,20 @@
   "widgetOverrides": {
     "now-playing": {
       "position": "center"
+    }
+  },
+  "providers": {
+    "calendar": {
+      "calendars": [
+        " Cofoundy 1-1 Meeting",
+        "Andre Personal Cofoundy Corp Calendar",
+        "Birthdays",
+        "Cofoundy Meetings",
+        "Home",
+        "Main Calendar",
+        "Work"
+      ],
+      "type": "calendar"
     }
   }
 }
