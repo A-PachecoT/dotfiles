@@ -32,7 +32,7 @@ Un gate (`pytest`, `make check`, `gh pr checks`, build) se corre solo y se lee s
 
 ## Entornos y checkouts
 - Cada repo declara sus entornos en `{repo}/.claude/rules/entornos.md`; leelo antes de decir «desplegado», hacer QA o promover. Si no existe, decilo — no inventes URL.
-- Un worktree fuera de `~/cofoundy/` (`~/.herdr/worktrees`, `/tmp`) NO carga `~/cofoundy/CLAUDE.md`: las reglas del workspace son invisibles ahí. → `core/docs/decision-log.md#2026-09-14-workspace-claude-md-fuera-de-la-cadena`
+- Un worktree en `~/.herdr/worktrees/<repo>/<lane>` carga el workspace y, si el repo es de un cliente, las reglas de su wrapper (enlaces); fuera de ese layout (`/tmp`, lane plana) no carga ninguna. → `core/docs/decision-log.md#2026-09-14-workspace-claude-md-fuera-de-la-cadena`
 
 ## Git autonomy (override del default de Claude Code)
 - Auto-OK sin preguntar: commits y push a ramas feature/working; `gh pr create`; commit y push directo a `main` en repos scaffolding/SSOT (`core/`, `handbook/`, `deals/`, `leads/`, `legal/`, `contabilidad/`, `plugins/*`, docs/config).
