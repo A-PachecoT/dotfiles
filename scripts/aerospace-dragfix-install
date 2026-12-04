@@ -1,0 +1,32 @@
+#!/bin/bash
+# Cambia AeroSpace por la versión con el parche de arrastre entre monitores
+# (macos/aerospace/aerospace-dragfix.patch, compilada en ~/src/AeroSpace).
+#   aerospace-dragfix-install           instala la parchada (respalda la oficial una vez)
+#   aerospace-dragfix-install --revert  vuelve a la oficial
+# Tras instalar, macOS pide el permiso de Accesibilidad una vez (la firma cambia).
+# Un `brew upgrade --cask aerospace` la reemplaza por la oficial sin parche.
+set -euo pipefail
+app=/Applications/AeroSpace.app
+built="$HOME/src/AeroSpace/xcode/.xcode-build/Build/Products/Release/AeroSpace.app"
+bk="$HOME/.cache/dotfiles/AeroSpace-oficial.zip"
+mkdir -p "${bk%/*}"
+
+swap() { # $1 = acción que deja la app nueva en $app
+  osascript -e 'quit app "AeroSpace"' 2>/dev/null || true
+  sleep 1
+  "$@"
+  open -a AeroSpace
+  echo "Listo: $(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")"
+}
+
+if [ "${1:-}" = --revert ]; then
+  [ -f "$bk" ] || { echo "No hay respaldo en $bk; reinstala con: brew reinstall --cask aerospace"; exit 1; }
+  swap bash -c "rm -rf '$app' && ditto -x -k '$bk' /Applications"
+  exit 0
+fi
+
+[ -d "$built" ] || { echo "Falta compilar: ver macos/aerospace/aerospace-dragfix.patch"; exit 1; }
+if [ ! -f "$bk" ] && ! plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist" | grep -q dragfix; then
+  ditto -c -k --keepParent "$app" "$bk"
+fi
+swap bash -c "rm -rf '$app' && ditto '$built' '$app'"
