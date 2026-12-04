@@ -2,23 +2,37 @@
 # El mouse sigue al foco de AeroSpace, salvo mientras arrastras una ventana.
 # Uso (desde .aerospace.toml): aerospace-mouse-follow window-lazy-center|monitor-lazy-center
 #
-# Por qué: al arrastrar una ventana tileada a otro monitor, AeroSpace la mueve de
-# workspace A MEDIA ARRASTRADA (moveWithMouse.swift → window.bind). Eso dispara
-# on-focus-changed / on-focused-monitor-changed, y un `move-mouse` ahí teletransporta
-# el cursor con el clic aún apretado. Con el botón abajo, no se mueve nada.
+# Por qué (AeroSpace 0.21.3, mouse/moveWithMouse.swift): al arrastrar una ventana a otro
+# monitor, AeroSpace la cambia de workspace A MEDIA ARRASTRADA, y el foco cae en otra
+# ventana del monitor de origen. Eso causaba dos bugs:
+#  1. el move-mouse de on-focus-changed teletransportaba el cursor a esa otra ventana;
+#  2. AeroSpace solo sigue moviendo la ventana si es la enfocada (isManipulatedWithMouse),
+#     así que al volver al monitor de origen sin soltar ya no la reconocía: la flotante
+#     saltaba al otro monitor y la tileada caía en el otro monitor al soltar.
+# Con el botón abajo: no se mueve el mouse y el foco vuelve a la ventana que arrastras.
 set -u
 src="$HOME/dotfiles/scripts/mouse-button-down.swift"
 bin="$HOME/.cache/dotfiles/mouse-button-down"
 log="$HOME/Library/Logs/aerospace-mouse-follow.log"
+export PATH="/opt/homebrew/bin:$PATH"
 
 if [ ! -x "$bin" ] || [ "$src" -nt "$bin" ]; then
   mkdir -p "${bin%/*}"
   swiftc -O "$src" -o "$bin" 2>>"$log" || rm -f "$bin"
 fi
 
-if [ -x "$bin" ] && "$bin"; then
+if [ -x "$bin" ] && dragged=$("$bin"); then
+  if [ "$1" = window-lazy-center ] && [ -n "$dragged" ]; then
+    focused=$(aerospace list-windows --focused --format '%{window-id}' 2>/dev/null)
+    if [ "$dragged" != "$focused" ] &&
+       aerospace list-windows --monitor all --format '%{window-id}' | grep -qx "$dragged"; then
+      aerospace focus --window-id "$dragged"
+      echo "$(date '+%F %T') arrastrando: foco $focused → $dragged" >>"$log"
+      exit 0
+    fi
+  fi
   echo "$(date '+%F %T') skip $1 (arrastrando)" >>"$log"
   exit 0
 fi
 
-PATH="/opt/homebrew/bin:$PATH" exec aerospace move-mouse "$1"
+exec aerospace move-mouse "$1"

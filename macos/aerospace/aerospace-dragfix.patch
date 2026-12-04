@@ -1,0 +1,39 @@
+diff --git a/Sources/AppBundle/layout/layoutRecursive.swift b/Sources/AppBundle/layout/layoutRecursive.swift
+index 41756e5..300c5f3 100644
+--- a/Sources/AppBundle/layout/layoutRecursive.swift
++++ b/Sources/AppBundle/layout/layoutRecursive.swift
+@@ -70,6 +70,7 @@ private struct LayoutContext {
+ extension Window {
+     @MainActor
+     fileprivate func layoutFloatingWindow(_ context: LayoutContext) async throws {
++        if windowId == currentlyManipulatedWithMouseWindowId { return } // The user drags it right now
+         let workspace = context.workspace
+         let windowRect = try await getAxRect(.cancellable) // Probably not idempotent
+         let currentMonitor = windowRect?.center.monitorApproximation
+diff --git a/Sources/AppBundle/mouse/moveWithMouse.swift b/Sources/AppBundle/mouse/moveWithMouse.swift
+index 867ee69..069230e 100644
+--- a/Sources/AppBundle/mouse/moveWithMouse.swift
++++ b/Sources/AppBundle/mouse/moveWithMouse.swift
+@@ -41,8 +41,14 @@ private func moveWithMouse(_ window: Window) async throws { // todo cover with t
+ private func moveFloatingWindow(_ window: Window) async throws {
+     guard let targetWorkspace = try await window.getCenter(.cancellable)?.monitorApproximation.activeWorkspace else { return }
+     guard let parent = window.parent else { return }
++    // Mark the window as manipulated so that layoutFloatingWindow doesn't snap it back to the
++    // monitor of its old workspace in the middle of the drag (race with the complete refresh session)
++    currentlyManipulatedWithMouseWindowId = window.windowId
+     if targetWorkspace != parent {
+         window.bindAsFloatingWindow(to: targetWorkspace)
++        // Keep focus on the dragged window. Otherwise, focus falls to another window of the source workspace,
++        // isManipulatedWithMouse becomes false and dragging the window back to the source monitor breaks
++        _ = window.focusWindow()
+     }
+ }
+ 
+@@ -68,6 +74,7 @@ private func moveTilingWindow(_ window: Window) {
+             adaptiveWeight: WEIGHT_AUTO,
+             index: index,
+         )
++        _ = window.focusWindow() // See the comment in moveFloatingWindow
+     } else if let swapTarget {
+         swapWindows(mruDominant: window, swapTarget)
+     }
