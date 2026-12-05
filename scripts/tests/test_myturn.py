@@ -3,6 +3,7 @@ import importlib.machinery
 import importlib.util
 import io
 import json
+import subprocess
 import os
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -675,3 +676,26 @@ def test_lo_que_la_app_ya_marco_visto_no_te_espera_en_la_lista(mt, monkeypatch):
     mt.emit("add", "ta", title="A", link=link(mt, "s-vista"))
     mt.emit("add", "tb", title="B", link=link(mt, "s-nueva"))
     assert ids(mt.compute()["waiting"]) == ["tb"]
+
+
+def test_go_de_una_sesion_del_motor_la_despierta_el_motor(mt, monkeypatch, tmp_path):
+    """toolkit#375: una sesión adoptada por herdr-hires la abre el motor (`hire wake`), nunca un --resume de myturn."""
+    (tmp_path / "hires").mkdir()
+    (tmp_path / "hires" / "hires.json").write_text(json.dumps({"hires": {"tsc": {"session": "s-tsc"}}}))
+    monkeypatch.setenv("HIRES_HOME", str(tmp_path / "hires"))
+    monkeypatch.setattr(mt, "herdr_agents", lambda host, fresh=False: [])
+    monkeypatch.setattr(mt, "sesion_viva", lambda s: pytest.fail("no se mira el proceso de una sesión del motor"))
+    monkeypatch.setattr(mt, "hc_reabrir", lambda *a, **k: pytest.fail("nunca un --resume sobre una del motor"))
+    corridas = []
+    monkeypatch.setattr(mt, "run", lambda cmd, *a, **k: corridas.append(cmd) or subprocess.CompletedProcess(
+        cmd, 0, '{"terminal": "t1zz"}', ""))
+    monkeypatch.setattr(mt, "app_json", lambda *a, **k: {})
+    monkeypatch.setattr(mt, "focus_app", lambda: None)
+    monkeypatch.setattr(mt, "mark_seen", lambda s: None)
+    out = mt.go({"title": "TSC", "link": {"host": mt.LOCAL, "session": "s-tsc"}})
+    assert corridas and corridas[0][1:] == ["wake", "tsc", "--json"] and "motor: tsc" in out
+
+
+def test_hire_de_sin_motor_es_none(mt, monkeypatch, tmp_path):
+    monkeypatch.setenv("HIRES_HOME", str(tmp_path / "nada"))
+    assert mt.hire_de("s-x") is None
