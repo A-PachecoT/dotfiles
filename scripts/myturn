@@ -208,7 +208,9 @@ def do_sync() -> None:
 
         def g(*a: str) -> None:
             subprocess.run(["git", "-C", str(DATA), *a], capture_output=True, text=True, timeout=30)
-        g("add", "events.jsonl", "esperas.jsonl")  # esperas.jsonl lo escribe el toolkit con home=~/tasks (#188)
+        # esperas.jsonl lo escribe el toolkit con home=~/tasks (#188); listens.jsonl, el motor herdr-hires (su
+        # `listens_file`, toolkit#375 E3). Solo los que existen: `git add` con uno ausente no agrega ninguno
+        g("add", *[f for f in ("events.jsonl", "esperas.jsonl", "listens.jsonl") if (DATA / f).exists()])
         g("commit", "-qm", f"myturn: {LOCAL} {iso(now())}")
         g("pull", "-q", "--rebase")
         copiar_esperas_viejas()  # un myturn viejo (el Arch antes de pullear) aún escribe esperas en events.jsonl
