@@ -24,7 +24,7 @@ André Joaquín Pacheco Taboada — AI, LLMs y agentes.
 Vive solo en el output style `andre` (`output-styles/andre.md`).
 
 ## Idioma
-- Español SIEMPRE con tildes y signos (á é í ó ú ñ ¿ ¡), también en clipboard y mensajes.
+- Español SIEMPRE con tildes (á é í ó ú ñ), también en clipboard y mensajes; ¿¡ en docs y correos, en chat como escribo yo (sin ¿ de apertura).
 - Español peruano: tuteo, NUNCA voseo ("dime" no "decime", "puedes" no "podés"). Vale para toda comunicación y archivos en español.
 
 ## Gates y exit codes
