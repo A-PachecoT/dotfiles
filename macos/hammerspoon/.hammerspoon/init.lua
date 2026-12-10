@@ -69,18 +69,18 @@ hs.hotkey.bind({"alt", "shift"}, "A", function()
     screenshot.captureActiveWindow()
 end)
 
--- NOTE: Cmd+Ctrl+Shift+R is handled by AeroSpace → hard-reset-all.sh (hard-restart SketchyBar + HammerSpoon)
+-- NOTE: Cmd+Ctrl+Shift+R is handled by AeroSpace → hard-reset-all.sh (hard-restart StableBar + HammerSpoon)
 
 -- ============================================================
 -- GLOBAL FUNCTIONS (for external access)
 -- ============================================================
 
--- Expose toggleAudioMode globally for SketchyBar click handler
+-- Expose toggleAudioMode globally for the StableBar audio-mode widget click (hs -c)
 function toggleAudioMode()
     audioPriority.toggleMode()
 end
 
--- Expose pinAudioDevice globally for SketchyBar volume popup
+-- Expose pinAudioDevice globally for external callers (hs -c)
 function pinAudioDevice(deviceName)
     audioPriority.pinDevice(deviceName)
 end
@@ -97,7 +97,7 @@ print("  Cmd+Alt+0        - Toggle HEADPHONE/SPEAKER mode")
 print("  Cmd+Shift+M      - Toggle microphone mute")
 print("  Cmd+Alt+C        - Center current window")
 print("  Alt+Shift+A      - Capture screenshot")
-print("  Cmd+Ctrl+Shift+R - Hard reset SketchyBar + HammerSpoon (hard-reset-all.sh)")
+print("  Cmd+Ctrl+Shift+R - Hard reset StableBar + HammerSpoon (hard-reset-all.sh)")
 print("  [Skim] j/k       - Scroll down/up")
 print("  [Skim] d/u       - Half page down/up")
 print("  [Skim] gg/G      - First/last page")

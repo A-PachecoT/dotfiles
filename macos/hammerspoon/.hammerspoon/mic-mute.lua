@@ -10,10 +10,6 @@ local function log(message)
     hs.console.printStyledtext(hs.styledtext.new("🎤 " .. message, {color = {hex = "#f7768e"}}))
 end
 
-local function updateSketchyBar()
-    hs.task.new("/opt/homebrew/bin/sketchybar", function() end, {"--trigger", "mic_toggle"}):start()
-end
-
 -- Public API
 function M.toggle()
     local currentInput = hs.audiodevice.defaultInputDevice()
@@ -38,8 +34,6 @@ function M.toggle()
 
     local statusText = M.muted and "🔇 Microphone MUTED" or "🎤 Microphone UNMUTED"
     log(statusText)
-
-    updateSketchyBar()
 end
 
 function M.getMuteState()

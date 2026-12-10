@@ -21,13 +21,7 @@ CAFFEINATE_PID=$!
 echo "✅ Work session active (PID: $CAFFEINATE_PID)"
 echo "   System will auto-sleep at $(date -v+${HOURS}H '+%H:%M')"
 
-# Trigger SketchyBar to show the moon icon
-sketchybar --trigger work_session_started
-
 # Wait for caffeinate to finish or be interrupted
 wait $CAFFEINATE_PID 2>/dev/null
-
-# Hide the moon icon when session ends
-sketchybar --trigger work_session_ended
 
 echo "💤 Work session ended - system can now sleep normally"

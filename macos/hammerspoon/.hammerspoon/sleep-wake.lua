@@ -1,16 +1,14 @@
 -- Sleep/Wake recovery for services whose socket wedges after system sleep.
--- SketchyBar's daemon stays alive (no exit code) but becomes unresponsive, so
--- launchd's KeepAlive won't restart it. This module probes on wake and only
--- kickstarts services that actually fail a health check.
+-- A daemon can stay alive (no exit code) but become unresponsive, so launchd's
+-- KeepAlive won't restart it. This module probes on wake and only kickstarts
+-- services that actually fail a health check.
+-- Empty since 2026-12-10: its only entry was SketchyBar (deprecated/sketchybar/);
+-- StableBar is a regular app, not a launchd service.
 
 local M = {}
 
 local SERVICES = {
-    {
-        label = "sketchybar",
-        agent = "homebrew.mxcl.sketchybar",
-        healthcheck = "/opt/homebrew/bin/sketchybar --query bar",
-    },
+    -- { label = "x", agent = "launchd.label", healthcheck = "cmd that exits 0 when healthy" },
 }
 
 local WAKE_SETTLE_SECONDS = 2

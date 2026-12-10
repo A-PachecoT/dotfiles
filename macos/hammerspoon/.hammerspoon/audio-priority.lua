@@ -120,10 +120,10 @@ local function showCurrentDevices()
     log("Input: " .. (currentInput and currentInput:name() or "Unknown"))
 end
 
-local function updateSketchyBarMode()
-    local mode = M.speakerMode and "SPEAKER" or "HEADPHONE"
-    hs.task.new("/opt/homebrew/bin/sketchybar", function() end,
-        {"--trigger", "audio_mode_change", "AUDIO_MODE=" .. mode}):start()
+-- Repinta el widget `audio-mode` de StableBar (lee el modo de hs.settings).
+local function updateBarMode()
+    hs.task.new("/Applications/StableBar.app/Contents/MacOS/StableBar", function() end,
+        {"--refresh", "audio-mode"}):start()
 end
 
 local function handleAudioDeviceChange(event)
@@ -144,17 +144,17 @@ local function handleAudioDeviceChange(event)
         setOutputDevice()
         setInputDevice()
         showCurrentDevices()
-        updateSketchyBarMode()
+        updateBarMode()
     elseif event == "dOut" then
         if M.manualPin then
             log("Skipping dOut override (manual pin active)")
-            updateSketchyBarMode()
+            updateBarMode()
             return
         end
         -- Default output changed - might need to override if wrong priority
         hs.timer.doAfter(0.5, function()
             setOutputDevice()
-            updateSketchyBarMode()
+            updateBarMode()
         end)
     elseif event == "dIn" then
         -- Default input changed - might need to override if wrong priority
@@ -174,7 +174,7 @@ function M.init()
     setOutputDevice()
     setInputDevice()
     showCurrentDevices()
-    updateSketchyBarMode()
+    updateBarMode()
 
     log("Audio Priority Manager started! 🎵")
 end
@@ -194,7 +194,7 @@ function M.toggleMode()
     setOutputDevice()
     setInputDevice()
     showCurrentDevices()
-    updateSketchyBarMode()
+    updateBarMode()
 end
 
 function M.manualTrigger()
@@ -211,7 +211,7 @@ function M.pinDevice(deviceName)
         M.manualPin = true
         device:setDefaultOutputDevice()
         log("📌 Manual pin: " .. device:name())
-        updateSketchyBarMode()
+        updateBarMode()
     else
         log("❌ Pin failed: device not found: " .. deviceName)
     end

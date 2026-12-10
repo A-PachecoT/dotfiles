@@ -22,24 +22,17 @@ if [[ "${1:-current}" == "current" ]]; then
     fi
 fi
 
-# Function to trigger SketchyBar refresh
-trigger_sketchybar() {
-    sketchybar --trigger claude_pending_change 2>/dev/null &
-}
-
 case "${1:-current}" in
     --all)
         # Clear all pending
         rm -f "$QUEUE_DIR"/*_*_*_* 2>/dev/null || true
         echo "Cleared all pending"
-        trigger_sketchybar
         ;;
     --file)
         # Clear specific file
         if [[ -n "${2:-}" && -f "$2" ]]; then
             rm -f "$2"
             echo "Cleared: $(basename "$2")"
-            trigger_sketchybar
         fi
         ;;
     current)
@@ -63,7 +56,6 @@ case "${1:-current}" in
         done
         if [[ $CLEARED -gt 0 ]]; then
             tmux refresh-client -S 2>/dev/null || true
-            trigger_sketchybar
         fi
         ;;
     *)
@@ -88,6 +80,5 @@ case "${1:-current}" in
             fi
         done
         echo "Cleared $CLEARED pending for ${SESSION}:${WINDOW}"
-        [[ $CLEARED -gt 0 ]] && trigger_sketchybar
         ;;
 esac
