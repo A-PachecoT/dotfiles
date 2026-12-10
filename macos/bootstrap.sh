@@ -109,7 +109,6 @@ check_file() {
 
 # Core tools
 check aerospace
-check sketchybar
 check ghostty
 check tmux
 check nvim
@@ -129,15 +128,13 @@ check node
 
 # Symlinks
 check_file "$HOME/.aerospace.toml" "aerospace symlink"
-check_file "$HOME/.config/sketchybar" "sketchybar symlink"
+check_file "/Applications/StableBar.app" "StableBar app"
+check_file "$HOME/.config/stablebar/config.json" "stablebar symlink"
 check_file "$HOME/.config/ghostty" "ghostty symlink"
 check_file "$HOME/.config/nvim" "nvim symlink"
 check_file "$HOME/.tmux.conf" "tmux symlink"
 check_file "$HOME/.zshrc" "zshrc symlink"
 check_file "$HOME/.gitconfig" "gitconfig symlink"
-
-# Fonts
-check_file "$HOME/Library/Fonts/sketchybar-app-font.ttf" "sketchybar-app-font"
 
 # Secrets
 check_file "$HOME/.zshrc.local" "secrets (.zshrc.local)"
@@ -154,7 +151,7 @@ echo ""
 echo -e "${BOLD}${GREEN}Bootstrap complete!${NC}"
 echo ""
 echo "Next steps:"
-echo "  1. Restart your Mac (login items: AeroSpace, SketchyBar, HammerSpoon)"
+echo "  1. Restart your Mac (login items: AeroSpace, HammerSpoon; AeroSpace opens StableBar)"
 echo "  2. Open Ghostty — tmux sessions will be created by dev-startup.sh"
 echo "  3. In any tmux window: tw . → coding in 5 seconds"
 echo ""

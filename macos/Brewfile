@@ -2,7 +2,6 @@
 # Install with: brew bundle install
 
 # Taps
-tap "FelixKratz/formulae"          # SketchyBar
 tap "nikitabobko/tap"              # AeroSpace
 
 # ── Core System ─────────────────────────────────────────────
@@ -10,7 +9,7 @@ cask "aerospace"                    # Tiling window manager
 cask "ghostty"                      # Terminal emulator
 cask "hammerspoon"                  # macOS automation (audio switching)
 cask "karabiner-elements"           # Keyboard remapping
-brew "sketchybar"                   # Custom status bar
+cask "stablebar"                    # Status bar (reads AeroSpace via `aerospace subscribe`)
 
 # ── Terminal Tools ──────────────────────────────────────────
 brew "tmux"                         # Terminal multiplexer
@@ -42,4 +41,8 @@ brew "lazygit"                      # Git TUI
 # ── Fonts ───────────────────────────────────────────────────
 cask "font-hack-nerd-font"
 cask "font-jetbrains-mono-nerd-font"
-cask "font-sketchybar-app-font"
+
+# ── Deprecated (2026-12-10, StableBar replaced it; config in deprecated/sketchybar/) ──
+# tap "FelixKratz/formulae"
+# brew "sketchybar"
+# cask "font-sketchybar-app-font"
