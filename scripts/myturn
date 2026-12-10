@@ -26,7 +26,7 @@ La UI es el panel del widget (clic en la barra o ⌥T). Este CLI es lo que el pa
   myturn dormir … | despertador …  pasarela a las sesiones por cliente del cofoundy-toolkit
                                   (herdr-app/sesiones/sesiones.py; skill herdr §4); `go` de una espera también
   myturn stats [--dias 7]         por origen: creadas · cerradas · caducadas · abiertas (quién te llena la lista)
-  myturn import | garden [--ai] | track | sketchybar | bar mantenimiento, poda, hook y barra
+  myturn import | garden [--ai] | track | bar     mantenimiento, poda, hook y barra (StableBar)
 
 Store: $MYTURN_HOME (default ~/tasks): events.jsonl append-only (merge=union), sincronizado por git; esperas.jsonl
 (lo escribe el toolkit con home=~/tasks en ~/.config/cofoundy/sesiones.json) viaja en el mismo git.
@@ -78,7 +78,7 @@ TAREAS = VAULT / "05. System" / "myturn" / "Tareas.md"
 GATE = Path(os.environ.get("MYTURN_GATE", HOME / ".local/bin/vault-write-gate.py"))
 SOURCES = Path(os.environ.get("MYTURN_SOURCES", HOME / ".config/myturn/sources"))
 
-# sketchybar, Hammerspoon y los hooks arrancan con PATH mínimo. MYTURN_PATH lo fija entero (tests con binarios falsos:
+# StableBar, Hammerspoon y los hooks arrancan con PATH mínimo. MYTURN_PATH lo fija entero (tests con binarios falsos:
 # si no, los ~/.local/bin/{hc,herdr} de verdad taparían a los falsos)
 os.environ["PATH"] = os.environ.get("MYTURN_PATH") or os.pathsep.join(
     [str(HOME / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin", os.environ.get("PATH", "/usr/bin:/bin")])
@@ -1595,7 +1595,6 @@ def obsidian_sync() -> dict:
 
 
 # ── barra y panel ─────────────────────────────────────────────────────────────────────────────────
-C = {"white": "0xffe5e9f0", "dim": "0xff9aa3b5", "green": "0xffa3be8c", "yellow": "0xffebcb8b", "red": "0xffbf616a"}
 
 
 def trunc(s: str, n: int) -> str:
@@ -1624,13 +1623,6 @@ def bar_label(st: dict) -> tuple[str, str, str]:
     return "○", "dim", "sin tareas · clic para anotar"
 
 
-def sketchybar(st: dict) -> None:
-    if shutil.which("sketchybar"):
-        dot, color, label = bar_label(st)
-        subprocess.run(["sketchybar", "--set", "myturn", f"icon={dot}", f"icon.color={C[color]}", f"label={label}",
-                        f"label.color={C[color]}"], capture_output=True, timeout=5)
-
-
 STABLEBAR = "/Applications/StableBar.app/Contents/MacOS/StableBar"
 BAR_DOT = {"green": "#30d158", "yellow": "#ff9f0a", "red": "#ff453a"}  # colores de sistema: se ven en claro y oscuro
 
@@ -1653,7 +1645,6 @@ def stablebar_refresh() -> None:
 def refresh() -> dict:
     st = compute()
     if LOCAL == "mac":
-        sketchybar(st)
         stablebar_refresh()
     return st
 
@@ -1766,7 +1757,7 @@ def main(argv: list[str]) -> None:
     p = sub.add_parser("ls")
     p.add_argument("--json", action="store_true")
     p.add_argument("--todas", action="store_true")
-    for name in ("jump", "import", "track", "panel", "sketchybar", "bar", "obsidian", "_sync"):
+    for name in ("jump", "import", "track", "panel", "bar", "obsidian", "_sync"):
         sub.add_parser(name)
     sub.add_parser("_agents").add_argument("host")
     sub.add_parser("garden").add_argument("--ai", action="store_true")
@@ -1788,16 +1779,16 @@ def main(argv: list[str]) -> None:
         except Exception:  # un hook nunca debe romper el prompt
             pass
         return
-    if cmd == "sketchybar":
+    if cmd == "bar":
+        # El widget de StableBar la corre cada 20 s: es el reloj del mantenimiento y de los avisos «te espera»
+        # (lo era `myturn sketchybar`; del 2026-12-03 al 10 `bar` no lo hacía y nada sonaba ni se podaba).
         if every("pull", 120):
             sync_bg()
         if every("garden", 6 * 3600):
             spawn("garden")
         if LOCAL == "mac" and every("sources", 300):
             spawn("_sources")
-        return sketchybar(compute(notify_new=True))
-    if cmd == "bar":
-        return print(bar_json(compute()))
+        return print(bar_json(compute(notify_new=True)))
     if cmd == "enrich":
         return enrich(a.id)
     if cmd == "jump":

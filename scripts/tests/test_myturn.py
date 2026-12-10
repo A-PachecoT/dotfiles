@@ -312,7 +312,7 @@ def quiet(mt, monkeypatch):
     monkeypatch.setattr(mt, "notify", lambda msg, sound=False: rings.append(msg))
     monkeypatch.setattr(mt, "herdr_agents", lambda host, fresh=False: [])
     monkeypatch.setattr(mt, "herdr_frontmost", lambda: None)
-    monkeypatch.setattr(mt, "sketchybar", lambda st: None)
+    monkeypatch.setattr(mt, "stablebar_refresh", lambda: None)
     return rings
 
 
@@ -628,7 +628,7 @@ def app_falsa(mt, monkeypatch, terminales):
     monkeypatch.setattr(mt, "focus_app", lambda: True)
     monkeypatch.setattr(mt, "tui_agents", lambda host: [])
     monkeypatch.setattr(mt, "ventana_al_frente", lambda: None)
-    monkeypatch.setattr(mt, "sketchybar", lambda st: None)
+    monkeypatch.setattr(mt, "stablebar_refresh", lambda: None)
     return hechas
 
 
