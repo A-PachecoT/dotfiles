@@ -6,7 +6,7 @@ start-at-login = true
 
 # Run commands after startup
 after-startup-command = [
-    'exec-and-forget open -a StableBar',  # prueba 2026-12-03; volver: 'exec-and-forget sketchybar' + renombrar el plist .disabled
+    'exec-and-forget open -a StableBar',  # barra de estado (reemplaza a SketchyBar desde 2026-12-10)
     'exec-and-forget open -a "Obsidian"',
     'exec-and-forget open -a "Zen"',
     'exec-and-forget open -a "Bitwarden"',
@@ -33,14 +33,8 @@ on-focus-changed = ['exec-and-forget $HOME/dotfiles/scripts/aerospace-mouse-foll
 # Automatically unhide hidden apps
 automatically-unhide-macos-hidden-apps = true
 
-# Notify SketchyBar about workspace changes.
-# Backgrounded (& + detached output) so AeroSpace NEVER blocks waiting on
-# SketchyBar to ack the trigger. Without this, a busy/slow SketchyBar makes
-# AeroSpace block here, while SketchyBar's own `aerospace list-windows` calls
-# block waiting on AeroSpace -> mutual deadlock -> navbar freezes hard (triggers
-# pile up). Decoupling the two processes removes the deadlock entirely.
-exec-on-workspace-change = ['/bin/bash', '-c',
-    'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE >/dev/null 2>&1 &']
+# StableBar lee los workspaces solo (`aerospace subscribe`): no hace falta
+# exec-on-workspace-change.
 
 # Window detection rules - auto-float certain apps
 [[on-window-detected]]
@@ -200,7 +194,7 @@ run = 'layout floating'
     
     # Reload config
     alt-shift-r = 'reload-config'
-    cmd-ctrl-shift-r = 'exec-and-forget $HOME/dotfiles/scripts/hard-reset-all.sh'  # Hard reset: force quit and reopen SketchyBar + HammerSpoon (not AeroSpace)
+    cmd-ctrl-shift-r = 'exec-and-forget $HOME/dotfiles/scripts/hard-reset-all.sh'  # Hard reset: force quit and reopen StableBar + HammerSpoon (not AeroSpace)
 
     # Herdr (agentes); ctrl-alt-enter sigue abriendo una terminal Ghostty nueva
     alt-enter = 'exec-and-forget open -a "Herdr"'

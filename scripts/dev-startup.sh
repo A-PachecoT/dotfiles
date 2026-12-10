@@ -53,13 +53,12 @@ log() {
 # Runs "$@" with a hard wall-clock timeout (seconds). macOS ships no
 # timeout(1)/gtimeout(1) by default, so this hand-rolls one: background the
 # command, poll, force-kill if it overruns. Needed because `aerospace` can
-# hang outright under contention with SketchyBar's own concurrent polling
-# (the documented aerospace<->sketchybar deadlock class -- see
-# macos/sketchybar/.config/sketchybar/plugins/aerospace.sh /
-# docs/audio-priority-system.md) instead of just failing fast, so a bare
-# retry COUNT around a blocking call is not enough on its own -- confirmed
-# live: a bare `aerospace list-windows --all` call inside a loop hung
-# indefinitely on the second invocation during testing.
+# hang outright under contention instead of just failing fast (seen with the
+# old SketchyBar, which polled aerospace concurrently -- deprecated/sketchybar/),
+# so a bare retry COUNT around a blocking call is not enough on its own --
+# confirmed live: a bare `aerospace list-windows --all` call inside a loop hung
+# indefinitely on the second invocation during testing. Kept as cheap
+# insurance with StableBar, which subscribes to aerospace instead of polling.
 run_with_timeout() {
 	local secs="$1"
 	shift
@@ -132,8 +131,7 @@ move_ghostty_window() {
 	else
 		log "warning: no Ghostty window titled '$title' appeared within timeout; left unmoved (workspace $workspace)"
 	fi
-	# Small pacing gap: reduces how often our calls land concurrently with
-	# SketchyBar's own aerospace polling (see run_with_timeout note above).
+	# Small pacing gap between aerospace calls (see run_with_timeout note above).
 	sleep 0.4
 }
 
