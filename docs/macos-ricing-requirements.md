@@ -3,6 +3,9 @@
 ## Purpose
 This is the single source of truth for all system configurations and customizations on this macOS setup. All relevant OS actions, configurations, and modifications should be documented here.
 
+> **2026-12-10:** the menu bar is **StableBar** (`macos/stablebar/`), not SketchyBar (archived in
+> `deprecated/sketchybar/`). SketchyBar mentions below that are not updated are the 2025 setup log.
+
 ## Background
 Transitioning from HyDE (Hyprland + Arch Linux) to macOS while maintaining a customized, efficient workflow.
 
@@ -38,7 +41,7 @@ Transitioning from HyDE (Hyprland + Arch Linux) to macOS while maintaining a cus
 - [x] Window movement controls (`Alt+Shift+hjkl`)
 - [x] Workspace/desktop switching (`Alt+1/2/3/4...`)
 - [x] Window gaps/margins for aesthetics
-- [x] Visual workspace indicators in menu bar (SketchyBar)
+- [x] Visual workspace indicators in menu bar (StableBar)
 - [ ] Dynamic workspace creation/destruction
 
 #### Window Movement Between Spaces/Workspaces:
@@ -122,7 +125,7 @@ brew install --cask nikitabobko/tap/aerospace
 
 **Configuration Details:**
 - Config file: `~/.aerospace.toml` (✅ created and configured)
-- SketchyBar integration: `~/.config/sketchybar/` (✅ installed and themed)
+- Status bar: StableBar, `~/.config/stablebar/config.json` (reads AeroSpace via `aerospace subscribe`)
 - Workspace switching: `Alt+1-9` (✅ working)
 - Window management: `Alt+hjkl` for focus, `Alt+Shift+hjkl` for movement (✅ working)
 - Tiling layouts and gaps configured (✅ working)
@@ -131,7 +134,7 @@ brew install --cask nikitabobko/tap/aerospace
 - ✅ yabai/skhd installed but deactivated (not running, won't auto-start)
 - ✅ AeroSpace installed and configured
 - ✅ AeroSpace configuration complete with Hyprland-like keybindings
-- ✅ SketchyBar installed and integrated with AeroSpace
+- ✅ StableBar integrated with AeroSpace (SketchyBar until 2026-12-10)
 - ✅ Workspace indicators working (Hyprland-style occupied workspaces only)
 - ✅ **Dotfiles management implemented with GNU Stow**
 - ✅ **SSOT setup: All configs symlinked from ~/dotfiles/**
@@ -153,7 +156,7 @@ brew install --cask nikitabobko/tap/aerospace
 ```
 ~/dotfiles/
 ├── aerospace/           # AeroSpace window manager
-├── sketchybar/          # SketchyBar status bar  
+├── stablebar/           # StableBar status bar
 ├── git/                 # Git configuration
 ├── zsh/                 # Zsh shell
 ├── install.sh           # Automated setup
@@ -219,8 +222,8 @@ brew install tmux
 **Goal**: Clean, minimal, functional aesthetic
 
 #### Requirements:
-- [x] Menu bar organization and cleanup (SketchyBar)
-- [x] System monitoring in menu bar (SketchyBar ready)
+- [x] Menu bar organization and cleanup (StableBar)
+- [x] System monitoring in menu bar (StableBar system widget)
 - [ ] Custom dock configuration
 - [ ] Icon customization
 - [x] Color scheme consistency (HyDE-inspired theme)
@@ -250,9 +253,12 @@ brew install --cask codeshot      # Stylized screenshots
 - Available in all applications (Terminal, IDEs, browsers, etc.)
 - Use for: Terminal, code editors, and any monospaced text needs
 
-#### Menu Bar Customization: SketchyBar
+#### Menu Bar Customization: StableBar (SketchyBar 2025-09-10 → 2026-12-10)
 
-**Installed:** 2025-09-10
+**Today:** StableBar, `brew install --cask stablebar`, config in `macos/stablebar/.config/stablebar/config.json`,
+opened by AeroSpace (`after-startup-command`). Details in the repo's `CLAUDE.md` § StableBar.
+
+**Historical — SketchyBar, installed 2025-09-10:**
 
 **What it does:**
 - Replaces macOS menu bar with fully customizable status bar
@@ -281,7 +287,7 @@ brew install sketchybar
 
 #### Status:
 - ✅ MonoLisa font installed globally
-- ✅ SketchyBar installed and configured
+- ✅ Status bar configured (StableBar since 2026-12-10)
 - ✅ Menu bar workspace indicators working
 
 ---

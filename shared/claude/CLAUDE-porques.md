@@ -28,7 +28,7 @@ superficie pre-cargada: se lee cuando el puntero manda.
 
 **Intención → deliberación → producto; nunca intent-a-pila-de-tareas.** Su queja explícita: *"las tareas se hacen como deben, pero no han sido reevaluadas, replaneadas."* Consolidá toda intención de producto en un SSOT durable ANTES de cualquier tarea (con sus palabras, no un resumen); corré loops de consejo en paralelo y terminá en gate humano, no en auto-ejecución. Nunca absorbas en silencio un pivot de scope o visión — explicitalo.
 
-**Reunión con tareas → `myturn`.** Palabras de André (2026-10-07, tras la reunión con Lescano): «on EVERY call where we have tasks we should /myturn it; bc i constantly context switch while any ai agent is doing something». La barra (SketchyBar) es donde ve qué le toca y qué agente terminó; una tarea que solo vive en el chat o en Vikunja no la ve.
+**Reunión con tareas → `myturn`.** Palabras de André (2026-10-07, tras la reunión con Lescano): «on EVERY call where we have tasks we should /myturn it; bc i constantly context switch while any ai agent is doing something». La barra (StableBar) es donde ve qué le toca y qué agente terminó; una tarea que solo vive en el chat o en Vikunja no la ve.
 
 ## Git autonomy (override del default de Claude Code)
 

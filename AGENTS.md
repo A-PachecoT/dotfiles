@@ -13,7 +13,7 @@ PHILOSOPHY: I'm a POWER user of terminal; Keyboard shortcuts>>mouse
 - **AI-assisted developer** - Codex is my pair programmer
 
 ### My Dev Environment
-- macOS (Apple Silicon) with AeroSpace (tiling WM) + SketchyBar
+- macOS (Apple Silicon) with AeroSpace (tiling WM) + StableBar
 - Ghostty + tmux (terminal multiplexer)
 - Neovim + LazyVim (editor), Yazi (file manager)
 - Codex in every project
@@ -191,26 +191,30 @@ across **macOS**, **Linux**, and **WSL**. Full structural reference:
   `~/.config/` to the repository. `./install.sh` auto-detects platform.
 - **Live configuration**: Changes in the repo are immediately
   reflected in the system via symlinks.
-- **AeroSpace + SketchyBar integration** (macOS-only): tiling WM
-  with custom status bar showing occupied workspaces.
+- **AeroSpace + StableBar** (macOS-only): tiling WM plus a status
+  bar that reads AeroSpace's workspaces on its own.
 
 ## Critical Integration Points
 
-### AeroSpace ↔ SketchyBar Integration
-The `macos/aerospace/.aerospace.toml` contains `exec-on-workspace-change` that triggers SketchyBar updates:
-```toml
-exec-on-workspace-change = ['/bin/bash', '-c',
-    'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE'
-]
-```
+### StableBar (status bar, macOS)
+StableBar (`brew install --cask stablebar`) replaced SketchyBar on 2026-12-10 (trial since 2026-12-03; the
+old config is archived locally in `deprecated/sketchybar/`). Config: `macos/stablebar/.config/stablebar/config.json`
+→ `~/.config/stablebar/config.json` (stowed); script widgets live in `widgets/` next to it.
 
-SketchyBar listens for this event in `macos/sketchybar/.config/sketchybar/plugins/aerospace.sh` to highlight active workspaces.
-
-### Hyprland-style Workspace Logic
-SketchyBar shows only **occupied workspaces** using:
-```bash
-for sid in $((aerospace list-workspaces --monitor focused --empty no; aerospace list-workspaces --focused) | sort -u); do
-```
+- **Workspaces**: the built-in `workspaces` widget reads AeroSpace by itself — StableBar runs
+  `aerospace subscribe focused-workspace-changed focused-monitor-changed focus-changed window-detected mode-changed`.
+  There is no `exec-on-workspace-change` in `.aerospace.toml` (it only existed to poke SketchyBar).
+- **Startup**: AeroSpace's `after-startup-command` runs `open -a StableBar` (no LaunchAgent). The gap under the
+  bar is `gaps.outer.top` in `.aerospace.toml`.
+- **Widgets**: apple menu, workspaces, app menu, myturn (next to the notch: runs `myturn bar` every 20 s and on the
+  `myturn_update` event), now-playing package (center), system monitor (CPU/RAM rings), audio-mode (Hammerspoon
+  headphone/speaker mode, `widgets/audio-mode.sh`), sound, battery, meetings (calendar), clock, menu-bar items,
+  quick toggles. Order per screen in `screens.laptop|monitor`.
+- **CLI** (`/Applications/StableBar.app/Contents/MacOS/StableBar`): `--validate`, `--reload`, `--refresh <id>`,
+  `--trigger <event>`, `--query [id]`, `--quit`. Hard reset (bar + Hammerspoon): `cmd-ctrl-shift-r` →
+  `scripts/hard-reset-all.sh`.
+- Ojo: StableBar's setup assistant and its Customize window rewrite `config.json` (a symlink into this repo):
+  review the diff before committing.
 
 ### Audio Priority System
 
@@ -222,15 +226,16 @@ HammerSpoon automatically manages audio device switching with two modes:
 - **Output**: Philips TAT1215 > WH-1000XM4 > fifine > Echo Dot > MacBook Pro Speakers
 - **Input**: fifine Microphone > MacBook Pro Microphone (never WH-1000XM4)
 
-**SPEAKER MODE** (toggle with Cmd+Alt+0 or click SketchyBar indicator):
+**SPEAKER MODE** (toggle with Cmd+Alt+0 or click the StableBar `audio-mode` widget):
 - **Output**: Echo Dot > MacBook Pro Speakers (skips fifine/headphones)
 - **Input**: Same as headphone mode
 
 Features:
 - HammerSpoon audio device watcher for instant response to device connect/disconnect events
 - Mode persists across HammerSpoon restarts using `hs.settings`
-- SketchyBar shows current mode with icon (󰋋 headphone / 󰓃 speaker) and device name on hover
-- Click the SketchyBar icon to toggle modes
+- StableBar's `audio-mode` widget shows the mode (headphones / speaker SF Symbol) and the device in its tooltip;
+  Hammerspoon repaints it with `StableBar --refresh audio-mode`
+- Click the widget to toggle modes
 
 See the [comprehensive audio system documentation](docs/audio-priority-system.md) for architecture details, debugging, troubleshooting, and implementation specifics.
 
@@ -337,7 +342,7 @@ log show --predicate 'subsystem == "com.apple.audio"' --last 5m
 
 # Individual package management
 stow aerospace        # Install specific package
-stow -D sketchybar   # Remove specific package
+stow -D stablebar    # Remove specific package
 ```
 
 ### Live Configuration Testing
@@ -345,11 +350,12 @@ stow -D sketchybar   # Remove specific package
 # Test AeroSpace changes
 aerospace reload-config
 
-# Test SketchyBar changes  
-sketchybar --reload
+# Test StableBar changes (validate first, then reload)
+/Applications/StableBar.app/Contents/MacOS/StableBar --validate ~/.config/stablebar/config.json
+/Applications/StableBar.app/Contents/MacOS/StableBar --reload
 
 # Check symlink status
-ls -la ~/.aerospace.toml ~/.config/sketchybar ~/.gitconfig
+ls -la ~/.aerospace.toml ~/.config/stablebar/config.json ~/.gitconfig
 ```
 
 ### Workspace Debugging
@@ -360,8 +366,8 @@ aerospace list-workspaces --focused
 # List occupied workspaces
 aerospace list-workspaces --monitor focused --empty no
 
-# Manual SketchyBar trigger
-sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=1
+# What StableBar's workspaces widget sees
+/Applications/StableBar.app/Contents/MacOS/StableBar --query workspaces
 ```
 
 ### Audio Management
@@ -725,7 +731,7 @@ Each package directory lives under its platform group (`shared/`,
 
 **macOS-only:**
 - `macos/aerospace/.aerospace.toml` → `~/.aerospace.toml`
-- `macos/sketchybar/.config/sketchybar/` → `~/.config/sketchybar/`
+- `macos/stablebar/.config/stablebar/` → `~/.config/stablebar/`
 - `macos/hammerspoon/.hammerspoon/` → `~/.hammerspoon/`
 - `macos/zsh/.zshrc` → `~/.zshrc`
 - `macos/Brewfile`, `macos/bootstrap.sh` → (executed manually, not stowed)
@@ -744,6 +750,7 @@ full layout rationale, script classification, and migration notes.
 
 - **macos/skhd/**: DEPRECATED - App launch shortcuts now handled directly by AeroSpace for better integration and consistency across empty/occupied workspaces. The skhd service has been disabled from startup (LaunchAgent renamed to `.disabled`).
 - **yabai**: NOT IN USE - AeroSpace has replaced yabai as the window manager. The yabai service has been disabled from startup (LaunchAgent renamed to `.disabled`).
+- **SketchyBar**: DEPRECATED 2026-12-10 - StableBar replaced it (André: «me voy a quedar con stablebar»). The package moved to `deprecated/sketchybar/` (gitignored, local copy + `DEPRECATED.md` with how to go back), unstowed; Brewfile lines commented; LaunchAgent stays `homebrew.mxcl.sketchybar.plist.disabled`.
 
 ## Deprecated Projects (deprecated/)
 
@@ -778,7 +785,7 @@ These apps launch automatically via `after-startup-command` and move to assigned
 
 ```toml
 after-startup-command = [
-    'exec-and-forget sketchybar',
+    'exec-and-forget open -a StableBar',                            # status bar
     'exec-and-forget open -a "Obsidian"',                           # → workspace 9
     'exec-and-forget open -a "Zen"',                                # → workspace 1
     'exec-and-forget $HOME/dotfiles/scripts/dev-startup.sh' # → workspaces 2,3,4,9
@@ -795,7 +802,6 @@ AeroSpace routes each Ghostty window by matching the tmux session name in the wi
 
 **Browser Configuration:**
 - **Zen browser** (Firefox-based) is the primary and default browser (workspace 1, `alt-q` hotkey); replaced Comet 2026-10-23. herdr-style keys via `macos/hammerspoon/.hammerspoon/zen-keys.lua`
-- Icon mapping: `["Zen"] = ":zen_browser:"` in `app_icons.lua`
 
 ### macOS Login Items (System Settings)
 
@@ -809,12 +815,12 @@ Apps that auto-start via macOS (not controlled by AeroSpace):
 - **Warp** - Terminal
 - **Raycast** - App launcher
 - **1Password** - Password manager (Browser Helper + Launcher)
-- **SketchyBar** - Status bar (via `~/Library/LaunchAgents/homebrew.mxcl.sketchybar.plist`)
 
 **Disabled/Removed:**
 - **Gather/GatherV2** - Removed from Login Items (use `alt-g` to launch manually)
 - **skhd** - LaunchAgent disabled (see Deprecated Packages)
 - **yabai** - LaunchAgent disabled (see Deprecated Packages)
+- **SketchyBar** - LaunchAgent `.disabled` since 2026-12-03; StableBar is opened by AeroSpace, not a login item (see Deprecated Packages)
 
 ### Managing Startup Apps
 
@@ -832,49 +838,9 @@ ls -la ~/Library/LaunchAgents/
 mv ~/Library/LaunchAgents/com.example.plist ~/Library/LaunchAgents/com.example.plist.disabled
 ```
 
-## SketchyBar Theme System
-
-Colors and styling are centralized in `sketchybar/.config/sketchybar/themes/tokyo-night`. The theme is sourced by the main config and plugins, creating a consistent HyDE-inspired aesthetic across all status bar elements.
-
-### SketchyBar App Icons
-
-App icons are managed via **sketchybar-app-font**, a ligature-based font that displays custom icons for applications in the status bar. The icon mappings are stored in `sketchybar/.config/sketchybar/helpers/app_icons.lua`.
-
-**Updating App Icons:**
-
-The upstream repository is frequently updated with new app icons. To pull the latest icons:
-
-```bash
-# Download latest font
-curl -L https://github.com/kvndrsslr/sketchybar-app-font/releases/latest/download/sketchybar-app-font.ttf -o ~/Library/Fonts/sketchybar-app-font.ttf
-
-# Download latest icon mappings
-curl -L https://github.com/kvndrsslr/sketchybar-app-font/releases/latest/download/icon_map.lua -o ~/.config/sketchybar/helpers/app_icons.lua
-
-# Reload SketchyBar
-sketchybar --reload
-```
-
-**Note:** Keep a backup of your `app_icons.lua` before updating in case you have custom mappings: `cp ~/.config/sketchybar/helpers/app_icons.lua ~/.config/sketchybar/helpers/app_icons.lua.backup`
-
-**Current Icon Count:** 516+ applications supported (as of last update)
-
 ## Maintenance Tasks
 
 ### Regular Updates
-
-**SketchyBar App Icons** (check monthly or when adding new apps):
-```bash
-# Backup current icons
-cp ~/.config/sketchybar/helpers/app_icons.lua ~/.config/sketchybar/helpers/app_icons.lua.backup
-
-# Update font and mappings
-curl -L https://github.com/kvndrsslr/sketchybar-app-font/releases/latest/download/sketchybar-app-font.ttf -o ~/Library/Fonts/sketchybar-app-font.ttf
-curl -L https://github.com/kvndrsslr/sketchybar-app-font/releases/latest/download/icon_map.lua -o ~/.config/sketchybar/helpers/app_icons.lua
-
-# Reload to apply
-sketchybar --reload
-```
 
 **Homebrew Packages:**
 ```bash

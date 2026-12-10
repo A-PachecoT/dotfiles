@@ -20,7 +20,7 @@ or moving things around.
 │
 ├── macos/           # Stow packages installed only on Darwin
 │   ├── aerospace/   # Tiling WM
-│   ├── sketchybar/  # Status bar
+│   ├── stablebar/   # Status bar (StableBar)
 │   ├── hammerspoon/ # Automation (audio, hotkeys)
 │   ├── zsh/         # .zshrc (homebrew-bound)
 │   ├── skhd/        # DEPRECATED; kept for reference
@@ -109,20 +109,19 @@ secrets from a private GitHub repo into `~/.zshrc.local`).
 | `audio-priority.sh` | macOS | `SwitchAudioSource` |
 | `claude-active` | any | Pure tmux |
 | `claude-block-dangerous.py` | any | Claude hook, pure Python |
-| `claude-jump` | macOS | sketchybar integration |
+| `claude-jump` | macOS | AeroSpace + tmux focus |
 | `claude-notify` | macOS | `osascript` voice |
-| `claude-pending-clear` | macOS | sketchybar trigger |
+| `claude-pending-clear` | any | Filesystem + tmux |
 | `claude-pending-count` | any | Filesystem only |
 | `claude-pending-list` | any | Filesystem only |
-| `claude-picker` | macOS | fzf + sketchybar |
+| `claude-picker` | macOS | fzf + AeroSpace |
 | `claude-picker-fzf` | any | Pure fzf |
 | `dev-startup.sh` | macOS | Launches Ghostty + AeroSpace |
 | `hard-reset-all.sh` | macOS | `killall`, `open -a`, AppKit apps |
 | `open-floating-terminal.sh` | macOS | AeroSpace + Ghostty |
 | `open-in-yazi.sh` | any | yazi + bash |
-| `reload-all.sh` | macOS | sketchybar, AeroSpace, Hammerspoon |
+| `reload-all.sh` | macOS | StableBar, AeroSpace, Hammerspoon |
 | `resume-project.sh` | any | tmux |
-| `sketchybar-workspace-trigger.sh` | macOS | sketchybar |
 | `smart-open.sh` | macOS | `pbcopy`, `open -a` |
 | `switch-to-empty-workspace.sh` | macOS | aerospace |
 | `system-audit` | any | `top`/`ps` portable |
@@ -132,7 +131,7 @@ secrets from a private GitHub repo into `~/.zshrc.local`).
 | `tmux-smart-split-h` | macOS | shebang + `declare -A` |
 | `tmux-smart-split-v` | macOS | shebang + `declare -A` |
 | `tmux-window-picker` | any | pure tmux |
-| `work-session.sh` | macOS | sketchybar + aerospace |
+| `work-session.sh` | macOS | `osascript` + `caffeinate` |
 
 ## Adding a new package
 
@@ -192,4 +191,4 @@ revisit chezmoi.
 - `docs/linux-system-config.md` — Arch+HyDE system-level config (kernel,
   SDDM, mkinitcpio, waybar systemd unit, awww, Hyprland v0.53+ syntax).
 - `docs/audio-priority-system.md` — HammerSpoon audio routing (macOS).
-- `docs/macos-ricing-requirements.md` — SketchyBar/AeroSpace theme notes.
+- `docs/macos-ricing-requirements.md` — macOS ricing log (AeroSpace, status bar, fonts).

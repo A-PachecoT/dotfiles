@@ -2,7 +2,7 @@
 -- Add your plugins here
 
 return {
-  -- Tokyo Night theme (matches your SketchyBar theme)
+  -- Tokyo Night theme
   {
     "folke/tokyonight.nvim",
     lazy = false,

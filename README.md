@@ -5,7 +5,7 @@
 > general-purpose framework.
 
 Multi-platform (macOS, Linux, WSL) GNU Stow dotfiles. **macOS is the
-daily driver** — AeroSpace (tiling WM) + SketchyBar + Ghostty + tmux +
+daily driver** — AeroSpace (tiling WM) + StableBar + Ghostty + tmux +
 Neovim + Yazi. **Linux (Arch + HyDE + Hyprland)** mirrors the shared
 tooling (nvim, tmux, yazi, starship) plus its own WM stack (hyprland,
 waybar, dunst, kitty). Windows (WSL) is supported via the Linux
@@ -67,7 +67,7 @@ currently treats it as Linux (uses `linux/` packages).
 │   └── zellij/      # Alternate multiplexer
 ├── macos/           # installed on Darwin
 │   ├── aerospace/   # Tiling WM
-│   ├── sketchybar/  # Status bar
+│   ├── stablebar/   # Status bar (StableBar)
 │   ├── hammerspoon/ # Automation (audio, hotkeys)
 │   ├── zsh/         # .zshrc (homebrew-bound)
 │   ├── Brewfile     # Homebrew bundle

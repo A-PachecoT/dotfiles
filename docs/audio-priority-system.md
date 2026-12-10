@@ -2,7 +2,7 @@
 
 ## Overview
 
-The audio priority system is a sophisticated HammerSpoon-based automation that intelligently manages audio device switching on macOS. It operates in two distinct modes (HEADPHONE and SPEAKER) with device-specific priority lists, automatic device detection, and seamless SketchyBar integration for visual feedback.
+The audio priority system is a sophisticated HammerSpoon-based automation that intelligently manages audio device switching on macOS. It operates in two distinct modes (HEADPHONE and SPEAKER) with device-specific priority lists, automatic device detection, and a StableBar widget for visual feedback (SketchyBar until 2026-12-10).
 
 ## Architecture
 
@@ -14,13 +14,13 @@ The audio priority system is a sophisticated HammerSpoon-based automation that i
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  ┌──────────────────┐       ┌──────────────────────────────┐   │
-│  │   HammerSpoon    │       │        SketchyBar            │   │
+│  │   HammerSpoon    │       │   StableBar `audio-mode`     │   │
 │  │  (Core Logic)    │◄─────►│     (Visual Feedback)        │   │
 │  │                  │       │                              │   │
-│  │ • Device Watcher │       │ • Mode Indicator (󰋋/󰓃)      │   │
-│  │ • Priority Logic │       │ • Device Name on Hover       │   │
+│  │ • Device Watcher │       │ • Mode icon (SF Symbol)      │   │
+│  │ • Priority Logic │       │ • Device name in tooltip     │   │
 │  │ • Mode Toggle    │       │ • Click Handler              │   │
-│  │ • State Persist  │       │ • Color Animations           │   │
+│  │ • State Persist  │       │                              │   │
 │  └──────────────────┘       └──────────────────────────────┘   │
 │                                                                  │
 │  ┌──────────────────────────────────────────────────────────┐   │
@@ -40,13 +40,9 @@ dotfiles/
 │   └── .hammerspoon/
 │       ├── init.lua                    # Main config - hotkey bindings
 │       └── audio-priority.lua          # Core audio priority logic
-├── sketchybar/
-│   └── .config/sketchybar/
-│       ├── init.lua                    # Loads audio_mode.sh
-│       ├── items/
-│       │   └── audio_mode.sh          # SketchyBar item definition
-│       └── plugins/
-│           └── audio_mode_event.sh    # Event handler & UI updates
+├── macos/stablebar/.config/stablebar/
+│   ├── config.json                     # widget `audio-mode` (script, click → toggleAudioMode())
+│   └── widgets/audio-mode.sh           # prints the mode icon + tooltip as JSON
 └── scripts/
     └── audio-priority.sh              # DEPRECATED - legacy bash script
 ```
@@ -73,9 +69,8 @@ The system operates in two mutually exclusive modes that determine output device
 - Recording with external microphone
 - Default mode for most work scenarios
 
-**SketchyBar Indicator:**
-- Icon: 󰋋 (headphone)
-- Color: `0xffbb9af7` (purple)
+**Bar indicator:**
+- Icon: `headphones` (SF Symbol), tooltip «Audífonos · <device>»
 
 ### SPEAKER MODE
 
@@ -94,9 +89,8 @@ The system operates in two mutually exclusive modes that determine output device
 - Presentations
 - Background music while moving around
 
-**SketchyBar Indicator:**
-- Icon: 󰓃 (speaker)
-- Color: `0xff7aa2f7` (blue)
+**Bar indicator:**
+- Icon: `hifispeaker.fill` (SF Symbol), tooltip «Parlante · <device>»
 
 ## Core Logic Flow
 
@@ -108,7 +102,7 @@ The system operates in two mutually exclusive modes that determine output device
 2. Start audio device watcher
 3. Detect all available devices
 4. Apply priority logic for both output/input
-5. Update SketchyBar with current mode
+5. Repaint the bar widget (StableBar `audio-mode`)
 6. Show startup notification
 ```
 
@@ -152,8 +146,8 @@ function setOutputDevice()
         try_device(fifine) OR try_device(echo) OR try_device(macbook)
     end
 
-    -- Step 3: Update SketchyBar
-    triggerSketchyBarUpdate()
+    -- Step 3: Repaint the bar widget
+    updateBarMode()
 end
 ```
 
@@ -207,8 +201,8 @@ function toggleMode()
     setOutputDevice()
     setInputDevice()
 
-    -- 5. Update SketchyBar UI
-    updateSketchyBarMode()  -- Sends trigger with AUDIO_MODE env var
+    -- 5. Repaint the bar widget
+    updateBarMode()  -- StableBar --refresh audio-mode
 end
 ```
 
@@ -233,104 +227,17 @@ hs.settings.set("audioMode.speakerMode", M.speakerMode)
 - Mode persists across system restarts
 - No external configuration files needed
 
-## SketchyBar Integration
+## StableBar Integration
 
-### Visual Indicator
+Since 2026-12-10 the indicator is StableBar's script widget `audio-mode`
+(`macos/stablebar/.config/stablebar/config.json`).
 
-The SketchyBar item provides real-time visual feedback about the audio system state.
-
-#### Static Display (Always Visible)
-
-```bash
-┌──────┐
-│  󰋋   │  # Headphone mode - purple icon
-└──────┘
-
-┌──────┐
-│  󰓃   │  # Speaker mode - blue icon
-└──────┘
-```
-
-#### Hover State (Mouse Over)
-
-```bash
-┌─────────────────────────┐
-│  󰋋  Philips Earbuds    │  # Animated expansion
-└─────────────────────────┘
-
-┌─────────────────────────┐
-│  󰓃  Echo Dot           │  # Shows current device
-└─────────────────────────┘
-```
-
-### Device Name Mapping
-
-For cleaner display, device names are shortened:
-
-| Actual Device Name | Display Name |
-|-------------------|--------------|
-| MacBook Pro Speakers | Built-in Speakers |
-| fifine Microphone | Fifine Speaker |
-| Philips TAT1215 | Philips Earbuds |
-| WH-1000XM4 | Sony WH-1000XM4 |
-| Echo Dot-1DH | Echo Dot |
-
-**File:** `sketchybar/.config/sketchybar/plugins/audio_mode_event.sh:24-35`
-
-### Event Communication
-
-HammerSpoon → SketchyBar communication happens via custom events:
-
-```bash
-# HammerSpoon triggers event with environment variable
-sketchybar --trigger audio_mode_change AUDIO_MODE=SPEAKER
-
-# SketchyBar plugin receives event and updates UI
-if [[ "$AUDIO_MODE" == "SPEAKER" ]]; then
-    icon="󰓃"
-    color=0xff7aa2f7  # blue
-else
-    icon="󰋋"
-    color=0xffbb9af7  # purple
-fi
-```
-
-**File:** `hammerspoon/.hammerspoon/audio-priority.lua:114-118`
-**File:** `sketchybar/.config/sketchybar/plugins/audio_mode_event.sh:38-50`
-
-### Click Handler
-
-Clicking the SketchyBar indicator toggles between modes:
-
-```bash
-# Defined in item configuration
-click_script="hs -c 'toggleAudioMode()'"
-
-# Calls global function exposed in HammerSpoon init.lua
-function toggleAudioMode()
-    audioPriority.toggleMode()
-end
-```
-
-**File:** `sketchybar/.config/sketchybar/items/audio_mode.sh:19`
-**File:** `hammerspoon/.hammerspoon/init.lua:64-66`
-
-### Animations
-
-The UI uses smooth animations for state changes:
-
-```bash
-# Icon/color change animation (circular easing)
---animate circ 12
-
-# Label expansion animation (hyperbolic tangent easing)
---animate tanh 20
-```
-
-**Benefits:**
-- Professional, polished feel
-- Clear visual feedback during transitions
-- Non-jarring user experience
+- **Display**: `widgets/audio-mode.sh` asks Hammerspoon (`hs -c`, 2 s timeout) for
+  `audioMode.speakerMode` and the default output device, and prints
+  `{"icon": "headphones"|"hifispeaker.fill", "tooltip": "<Audífonos|Parlante> · <device> (clic para cambiar)"}`.
+- **Refresh**: on StableBar's `outputDeviceChange` event, and whenever Hammerspoon calls
+  `updateBarMode()` → `StableBar --refresh audio-mode` (mode toggle, pin, device change).
+- **Click**: `onClick` runs `hs -c 'toggleAudioMode()'` (global defined in `init.lua`).
 
 ## User Interactions
 
@@ -343,7 +250,7 @@ The UI uses smooth animations for state changes:
 
 **File:** `hammerspoon/.hammerspoon/init.lua:30-36`
 
-### SketchyBar Click
+### Bar Click
 
 - **Left click** on the audio mode indicator → Toggle between modes
 
@@ -369,7 +276,7 @@ Initial State: Using MacBook Pro Speakers (HEADPHONE MODE)
 5. Applies priority: WH-1000XM4 > MacBook (WH-1000XM4 wins)
 6. Switches output to WH-1000XM4
 7. Input stays on MacBook Pro Microphone (fifine not connected)
-8. SketchyBar updates: "󰋋 Sony WH-1000XM4"
+8. Bar updates: headphones icon, «Sony WH-1000XM4»
 ```
 
 ### Scenario 2: Toggle to SPEAKER MODE
@@ -378,13 +285,13 @@ Initial State: Using MacBook Pro Speakers (HEADPHONE MODE)
 Current State: Using WH-1000XM4 (HEADPHONE MODE)
 Echo Dot is available
 
-1. User clicks SketchyBar indicator (or presses Cmd+Alt+0)
+1. User clicks the bar's audio-mode widget (or presses Cmd+Alt+0)
 2. HammerSpoon toggles speakerMode = true
 3. Persists state to disk
 4. Applies SPEAKER MODE priority: Echo Dot > MacBook
 5. Switches output to Echo Dot (WH-1000XM4 skipped!)
 6. Input unchanged (fifine > MacBook priority)
-7. SketchyBar updates: "󰓃 Echo Dot"
+7. Bar updates: speaker icon, «Echo Dot»
 8. Notification: "Switched to SPEAKER MODE"
 ```
 
@@ -400,7 +307,7 @@ Current State: SPEAKER MODE, using Echo Dot
 5. Output stays on Echo Dot (fifine skipped in speaker mode)
 6. Applies INPUT priority: fifine > MacBook
 7. Switches input to fifine Microphone
-8. SketchyBar: "󰓃 Echo Dot" (output unchanged)
+8. Bar: speaker icon, «Echo Dot» (output unchanged)
 ```
 
 ### Scenario 4: System Preference Manual Change
@@ -414,7 +321,7 @@ User manually changes output in System Settings to MacBook Pro Speakers
 3. Waits 0.5 seconds (debounce)
 4. Checks priority: Philips TAT1215 still available
 5. Overrides user change, switches back to Philips TAT1215
-6. SketchyBar: "󰋋 Philips Earbuds"
+6. Bar: headphones icon, «Philips Earbuds»
 
 Note: The system enforces priority and will override manual changes!
 ```
@@ -471,8 +378,8 @@ hs -c "hs.settings.set('audioMode.speakerMode', true)"   # SPEAKER
 # Reload HammerSpoon configuration
 hs -c "hs.reload()"
 
-# Reload SketchyBar
-sketchybar --reload
+# Repaint the bar widget
+/Applications/StableBar.app/Contents/MacOS/StableBar --refresh audio-mode
 
 # Manually trigger priority check
 hs -c "audioPriority.manualTrigger()"
@@ -516,27 +423,21 @@ hs -c "audioPriority.manualTrigger()"
 2. Verify priority order matches your expectations
 3. Check device names match exactly (case-sensitive partial matching)
 
-### Problem: SketchyBar not updating
+### Problem: Bar widget not updating
 
 **Diagnosis:**
 ```bash
-# Check if audio_mode item exists
-sketchybar --query audio_mode
+# What the widget prints (must be JSON with icon + tooltip)
+~/.config/stablebar/widgets/audio-mode.sh
 
-# Manually trigger event
-sketchybar --trigger audio_mode_change AUDIO_MODE=HEADPHONE
+# What StableBar has for it
+/Applications/StableBar.app/Contents/MacOS/StableBar --query audio-mode
 ```
 
 **Solution:**
-1. Reload SketchyBar: `sketchybar --reload`
-2. Check plugin script is executable:
-   ```bash
-   chmod +x ~/.config/sketchybar/plugins/audio_mode_event.sh
-   ```
-3. Verify HammerSpoon can call sketchybar:
-   ```bash
-   hs -c "hs.execute('/opt/homebrew/bin/sketchybar --query bar')"
-   ```
+1. Force a repaint: `StableBar --refresh audio-mode`
+2. If the script prints an empty icon, Hammerspoon's `hs` CLI did not answer: check `hs.ipc` is loaded
+3. Validate the config: `StableBar --validate ~/.config/stablebar/config.json`
 
 ### Problem: Mode not persisting across restarts
 
@@ -570,10 +471,7 @@ hs -c "toggleAudioMode()"
 **Solution:**
 1. Ensure global function is defined in `init.lua`
 2. Verify IPC is enabled: `hs.ipc.cliInstall()` in init.lua
-3. Check SketchyBar click_script syntax:
-   ```bash
-   sketchybar --query audio_mode | grep click_script
-   ```
+3. Check the widget's `onClick` in `macos/stablebar/.config/stablebar/config.json`
 
 ## Legacy Components
 
@@ -653,14 +551,6 @@ end
 
 This minimizes CPU usage and device queries.
 
-### SketchyBar Animation Budget
-
-Animations use low frame counts to reduce CPU load:
-- Icon change: 12 frames (circular easing)
-- Label expansion: 20 frames (tanh easing)
-
-Smooth enough to feel polished, fast enough to not impact performance.
-
 ## Future Enhancements
 
 ### Potential Improvements
@@ -684,7 +574,7 @@ Smooth enough to feel polished, fast enough to not impact performance.
    - "Presentation" profile: Echo output + MacBook input
 
 5. **UI Enhancements**
-   - SketchyBar submenu showing all available devices
+   - Bar popup showing all available devices
    - Quick device override without changing mode
    - Battery level indicators for Bluetooth devices
 
@@ -693,17 +583,20 @@ Smooth enough to feel polished, fast enough to not impact performance.
 Most enhancements would require:
 - Additional HammerSpoon modules (wifi location detection)
 - More complex state management (profiles, schedules)
-- Extended SketchyBar UI (submenus, device lists)
+- Extended bar UI (popups, device lists)
 
 Current implementation prioritizes simplicity and reliability over features.
 
 ## Related Documentation
 
 - [HammerSpoon API Reference](http://www.hammerspoon.org/docs/)
-- [SketchyBar Documentation](https://felixkratz.github.io/SketchyBar/)
+- [StableBar](https://stablebar.app/)
 - [macOS Audio Device Management](https://developer.apple.com/documentation/coreaudio)
 
 ## Changelog
+
+### 2026-12-10
+- Indicator moved from SketchyBar to StableBar's `audio-mode` widget (`updateBarMode()` → `StableBar --refresh audio-mode`)
 
 ### 2025-10-21
 - Added Philips TAT1215 as highest priority output device in HEADPHONE MODE

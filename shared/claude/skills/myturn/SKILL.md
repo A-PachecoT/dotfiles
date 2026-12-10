@@ -1,7 +1,7 @@
 ---
 name: myturn
 description: >
-  André's task list + agent tracker (`myturn` CLI, alias `tk`; lives in his SketchyBar widget). Use when André
+  André's task list + agent tracker (`myturn` CLI, alias `tk`; lives in his StableBar widget). Use when André
   pastes «Ayúdame con esta tarea: … corre `myturn link <id>`» (link THIS session to that task first), when he says
   «esto es prioridad», «avísame cuando termines», «anótalo en myturn», «agrégalo a mis tareas»,
   «recuérdamelo el 30» / «el lunes vuelvo a esto», or «/myturn».
