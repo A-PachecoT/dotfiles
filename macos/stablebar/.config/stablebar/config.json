@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.20.0/stablebar.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.21.0/stablebar.schema.json",
   "theme": { "id": "glass" },
   "widgets": [
     { "id": "sound", "type": "audio", "position": "right", "details": true },
@@ -144,9 +144,6 @@
       "details": true
     }
   ],
-  "bar": {
-    "offset": 0
-  },
   "packages": [
     {
       "enabled": true,
@@ -247,5 +244,25 @@
         ]
       }
     }
+  },
+  "profiles": [
+    {
+      "configuration": {
+        "bar": {
+          "glass": {
+            "transparency": 0.55,
+            "widgets": false
+          },
+          "spacing": 6
+        }
+      },
+      "name": "Glass edits",
+      "when": {
+        "theme": "glass"
+      }
+    }
+  ],
+  "bar": {
+    "offset": 3
   }
 }
