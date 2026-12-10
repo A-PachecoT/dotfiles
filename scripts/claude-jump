@@ -138,5 +138,3 @@ fi
 # Clear the pending queue file we just navigated to
 rm -f "$TARGET" 2>/dev/null || true
 
-# Trigger SketchyBar refresh
-sketchybar --trigger claude_pending_change 2>/dev/null &

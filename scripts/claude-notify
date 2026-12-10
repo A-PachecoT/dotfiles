@@ -93,9 +93,5 @@ if [[ -n "${TMUX:-}" ]]; then
     timeout 1 tmux refresh-client -S 2>/dev/null || true
 fi
 
-# Trigger SketchyBar - fully detached with timeout
-(nohup timeout 2 sketchybar --trigger claude_pending_change >/dev/null 2>&1 &) &
-disown 2>/dev/null || true
-
 # Exit immediately - don't wait for background jobs
 exit 0

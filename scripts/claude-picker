@@ -83,8 +83,6 @@ if [[ -f /tmp/claude-picker-target ]]; then
         rm -f "$QUEUE_FILE" 2>/dev/null || true
     fi
 
-    # Trigger SketchyBar refresh
-    sketchybar --trigger claude_pending_change 2>/dev/null &
 
     rm -f /tmp/claude-picker-target
 fi
