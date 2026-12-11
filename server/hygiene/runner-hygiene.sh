@@ -18,6 +18,8 @@
 # 2026-11-11 (tercer disco lleno): el chequeo de «job en curso» buscaba `bin/Runner.Worker` y el
 # binario vive en `bin.<versión>/`, así que nunca veía un job; cada 6 h no alcanzaba (79 % → 100 % en
 # 5 h). Ahora: patrón arreglado, timer cada 30 min y checkouts rancios fuera (paso 0).
+#   5. `tmp_pack_*` de más de 2 h en los repos de ~/cofoundy: un `git fetch` cortado deja su descarga a medias y
+#      git no la borra hasta un `gc` (2026-12-10: 3,3 GB en deals y leads, disco al 99 %, el motor de agentes cayó).
 # Log → journald (`journalctl -u runner-hygiene`). Exit 0 salvo error inesperado.
 set -euo pipefail
 RAIZ="${RAIZ:-/opt/actions-runner}"
@@ -30,6 +32,10 @@ STALE_HORAS="${STALE_HORAS:-24}"
 uso() { df --output=pcent / | tail -1 | tr -dc '0-9'; }
 servicio() { systemctl list-units --all --plain --no-legend "actions.runner.*.$1.service" | awk '{print $1}' | head -1; }
 antes=$(uso)
+
+# 5. Va primero: no para nada. Sin `git` vivo o no, 2 h sobran para cualquier fetch en curso.
+find "${WORKSPACE:-/home/andre/cofoundy}" -path '*/.git/objects/pack/tmp_pack_*' -type f -mmin +120 \
+  -printf 'descarga de git a medias: %p (%s bytes)\n' -delete 2>/dev/null || true
 
 # 0. Checkouts de repos que el runner ya no usa (un repo renombrado deja el viejo para siempre:
 #    2026-11-11, fovente → tracta duplicó el checkout en 6 runners y llenó el disco). Se borra
