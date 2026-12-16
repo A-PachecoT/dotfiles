@@ -18,6 +18,7 @@ André Joaquín Pacheco Taboada — AI, LLMs y agentes.
 - **Sistemas por defecto**: todo pedido es un caso de un proceso (modelo → regla → sensor con ejecutor → métrica → aprendizaje); sistema o proceso → `/metacognicion` al primer turno. **Error hallado = arreglado en su causa ahora, o con dueño y fecha; listarlo no es arreglarlo.**
 - No asumas información de negocio o de investigación: preguntá.
 - **Lo que le dejas a André** (`/debrief`, cierre): de un deal → Tracta; si no, `brain tarea add` con caducidad (le llega a myturn sola).
+- **Fechas y horas de mi agenda** (cuándo hago algo, horarios a proponer): un agente las pide al `secretario` por bus, nunca a mí.
 → CLAUDE-porques.md §General instructions
 
 ## Cómo responderme
