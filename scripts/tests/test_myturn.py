@@ -260,6 +260,17 @@ def test_tareas_roundtrip_edit_done_and_new_line(mt, vault):
     assert mt.obsidian_sync() == {"imported": [], "edits": 0, "wrote": False}  # estable
 
 
+def test_multiline_title_does_not_respawn_every_sync(mt, vault):
+    """16-dic: un título con traceback («falló: …\n  File …») partía la línea en Tareas.md; la primera mitad, sin
+    ^id, volvía como tarea nueva en cada pasada del timer (1.347 copias en 23 h)."""
+    mt.emit("add", "t000001", title='eecc-watch falló: brain tarea buscar falló: .gen.throw(value)\n    ~~~^^^\n  File "/x"')
+    for _ in range(3):
+        mt.obsidian_sync()
+    assert len(mt.fold()) == 1
+    assert "\n  File" not in mt.TAREAS.read_text()
+    assert mt.obsidian_sync() == {"imported": [], "edits": 0, "wrote": False}
+
+
 def test_widget_edit_wins_over_unchanged_obsidian_line(mt, vault):
     mt.emit("add", "t000001", title="viejo")
     mt.obsidian_sync()
