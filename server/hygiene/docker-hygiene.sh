@@ -26,6 +26,27 @@ bld_tope=$(docker builder prune -f --max-used-space "${BUILD_MAX:-3GB}" | tail -
 bld="${bld} · tope ${BUILD_MAX:-3GB}: ${bld_tope}"
 echo "disco ${antes}% → $(uso)% · volúmenes: ${vol} · imágenes: ${img} · build: ${bld}"
 
+# Caché de build retenida (2026-12-17): los builds que mueren por disco lleno dejan su caché marcada
+# «en uso» dentro de dockerd; `builder prune` libera 0 B aunque no haya ningún job (13 GB, reclaimable 0)
+# y solo se suelta reiniciando dockerd. Con live-restore (daemon.json) los contenedores siguen vivos:
+# la oficina y los stagings no se cortan. Solo sin jobs de CI vivos y como mucho una vez cada 6 h.
+bytes() { numfmt --from=iec "$(echo "$1" | sed -E 's/([0-9.]+)([kMGT]?)B/\1\2/; s/k/K/')" 2>/dev/null || echo 0; }
+cache_total=$(docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}' | awk -F'|' '$1=="Build Cache"{print $2}')
+cache_libre=$(docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}' | awk -F'|' '$1=="Build Cache"{split($3,a," ");print a[1]}')
+marca=/var/lib/docker-hygiene.ultimo-reinicio
+if [ "$(uso)" -ge "$UMBRAL_PCT" ] \
+   && [ "$(bytes "${cache_total:-0B}")" -gt "$(bytes "${BUILD_MAX:-3GB}")" ] \
+   && [ "$(bytes "${cache_libre:-0B}")" -eq 0 ] \
+   && ! pgrep -f 'Runner.Worker' >/dev/null \
+   && [ "$(docker info --format '{{.LiveRestoreEnabled}}')" = "true" ] \
+   && { [ ! -f "$marca" ] || [ $(( $(date +%s) - $(stat -c %Y "$marca") )) -gt 21600 ]; }; then
+  echo "AVISO: caché de build retenida (${cache_total}, 0 B liberables, sin jobs); reinicio dockerd con live-restore" >&2
+  touch "$marca"
+  systemctl restart docker
+  sleep 10
+  echo "tras reiniciar: $(docker builder prune -af | tail -1) · disco $(uso)%" >&2
+fi
+
 if [ "$(uso)" -ge "$UMBRAL_PCT" ]; then
   echo "AVISO: disco en $(uso)% (≥ ${UMBRAL_PCT}%) tras la higiene; borro imágenes sin usar de > 72 h" >&2
   docker image prune -af --filter until=72h | tail -1
