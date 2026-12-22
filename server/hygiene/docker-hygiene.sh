@@ -22,8 +22,8 @@ bld=$(docker builder prune -f --filter until=168h | tail -1)
 # Tope de la caché de build, sin importar su edad: con CI cada pocos minutos toda la caché es «de
 # esta semana» y el filtro de 168 h no borraba nada (2026-12-03: 2 → 6,5 GB en 4 h, disco al 92 %).
 # Conserva lo usado más reciente hasta el tope; lo que está en uso nunca se borra.
-bld_tope=$(docker builder prune -f --max-used-space "${BUILD_MAX:-3GB}" | tail -1)
-bld="${bld} · tope ${BUILD_MAX:-3GB}: ${bld_tope}"
+bld_tope=$(docker builder prune -f --max-used-space "${BUILD_MAX:-1GB}" | tail -1)
+bld="${bld} · tope ${BUILD_MAX:-1GB}: ${bld_tope}"
 echo "disco ${antes}% → $(uso)% · volúmenes: ${vol} · imágenes: ${img} · build: ${bld}"
 
 # Caché de build retenida (2026-12-17): los builds que mueren por disco lleno dejan su caché marcada
@@ -35,7 +35,7 @@ cache_total=$(docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}' |
 cache_libre=$(docker system df --format '{{.Type}}|{{.Size}}|{{.Reclaimable}}' | awk -F'|' '$1=="Build Cache"{split($3,a," ");print a[1]}')
 marca=/var/lib/docker-hygiene.ultimo-reinicio
 if [ "$(uso)" -ge "$UMBRAL_PCT" ] \
-   && [ "$(bytes "${cache_total:-0B}")" -gt "$(bytes "${BUILD_MAX:-3GB}")" ] \
+   && [ "$(bytes "${cache_total:-0B}")" -gt "$(bytes "${BUILD_MAX:-1GB}")" ] \
    && [ "$(bytes "${cache_libre:-0B}")" -eq 0 ] \
    && ! pgrep -f 'Runner.Worker' >/dev/null \
    && [ "$(docker info --format '{{.LiveRestoreEnabled}}')" = "true" ] \
