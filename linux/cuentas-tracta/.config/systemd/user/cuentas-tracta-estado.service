@@ -1,0 +1,8 @@
+[Unit]
+Description=Tablero de cuentas de Tracta: si algo está atrasado, despierta a pm-cuentas-tracta por el bus
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env bash -c 'f=$(command ls -t %h/.claude/plugins/cache/cofoundy/cofoundy-pms/*/skills/cuenta-tracta/scripts/estado-diario.sh 2>/dev/null | head -1); [ -z "$f" ] && f=%h/cofoundy/plugins/cofoundy-pms/skills/cuenta-tracta/scripts/estado-diario.sh; exec bash "$f"'
+Nice=5

@@ -1,0 +1,9 @@
+[Unit]
+Description=Tablero de cuentas de Tracta, lunes a sábado 07:40
+
+[Timer]
+OnCalendar=Mon..Sat 07:40
+Persistent=true
+
+[Install]
+WantedBy=timers.target
