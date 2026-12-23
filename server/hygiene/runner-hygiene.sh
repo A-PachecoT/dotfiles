@@ -24,7 +24,7 @@
 set -euo pipefail
 RAIZ="${RAIZ:-/opt/actions-runner}"
 UMBRAL_PCT="${UMBRAL_PCT:-80}"
-WORK_MAX_MB="${WORK_MAX_MB:-1500}"
+WORK_MAX_MB="${WORK_MAX_MB:-1000}"
 DIAG_DIAS="${DIAG_DIAS:-7}"
 USUARIO="${USUARIO:-gh-runner}"
 STALE_HORAS="${STALE_HORAS:-24}"
