@@ -1,0 +1,8 @@
+[Unit]
+Description=Guardia de Navidad: detecta agentes de Tracta parados y despierta a guardia-arch
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/guardia-navidad
+TimeoutStartSec=300

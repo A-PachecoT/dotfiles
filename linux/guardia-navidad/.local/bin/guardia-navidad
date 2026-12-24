@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""guardia-navidad — mira cada 2 min a la fábrica y al CEO de Tracta y despierta a guardia-arch si algo cambia.
+
+Solo LEE los paneles ajenos (hc ls / read). La única terminal en la que escribe es la de la guardia.
+Nunca responde un diálogo. Uso: guardia-navidad [--dry-run]. Se apaga sola el 26-dic 00:10.
+"""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+RAICES = {"t8k": "fábrica", "t14p": "CEO", "t14t": "marketing"}
+GUARDIA = "guardia-arch"
+FIN = time.mktime((2026, 12, 26, 0, 10, 0, 0, 0, -1))
+ST = Path(os.environ.get("GUARDIA_STATE", Path.home() / ".local/state/guardia-navidad"))
+EXTRA = [r for r in os.environ.get("GUARDIA_EXTRA", "").split(",") if r]
+DRY = "--dry-run" in sys.argv
+QUIETO, CONGELADO, REPITE = 6 * 60, 12 * 60, 8 * 60
+LIMITE = re.compile(r"hit your (?:[\w-]+ )?limit|usage limit reached|limit resets|Stop and wait", re.I)
+DIALOGO = re.compile(r"Enter to select|enter to confirm|Do you want to (?:proceed|make|create|allow|run)|Esc to cancel", re.I)
+
+
+def sh(*a, t=25):
+    try:
+        p = subprocess.run(a, capture_output=True, text=True, timeout=t)
+        return p.returncode, p.stdout, p.stderr
+    except (OSError, subprocess.SubprocessError) as e:
+        return 99, "", repr(e)
+
+
+def main():
+    now = time.time()
+    ST.mkdir(parents=True, exist_ok=True)
+    if now > FIN:
+        sh("systemctl", "--user", "disable", "--now", "guardia-navidad.timer")
+        return
+    f = ST / "estado.json"
+    try:
+        old = json.loads(f.read_text())
+    except (OSError, ValueError):
+        old = {}
+    ag, avisos, ev = old.get("agentes", {}), dict(old.get("avisos", {})), []
+
+    def avisa(clave, texto):
+        if now - avisos.get(clave, 0) >= REPITE:
+            avisos[clave] = now
+            ev.append(texto)
+
+    rc, out, err = sh("hc", "ls", "--json")
+    try:
+        ts = {t["address"]: t for t in json.loads(out)["terminals"] if "/" not in t["address"]}
+    except (ValueError, KeyError):
+        ts = None
+        avisa("hc", f"hc ls no responde (rc {rc}): {err.strip()[:120]}")
+    nuevo = {}
+    if ts is not None:
+        raices = {**RAICES, **{e: "prueba" for e in EXTRA}}
+
+        def mio(a, n=0):
+            return a in raices or (n < 8 and a in ts and mio(ts[a].get("parent") or "", n + 1))
+
+        for a, t in ts.items():
+            if not mio(a) or t.get("name") == GUARDIA or t.get("agent") != "claude-code":
+                continue
+            s, nom = t.get("status") or "?", t.get("name") or raices.get(a, a)
+            p = ag.get(a, {})
+            igual = p.get("s") == s and p.get("turn") == t.get("turn")
+            e = {"s": s, "turn": t.get("turn"), "nom": nom, "desde": p.get("desde", now) if igual else now,
+                 "hash": p.get("hash"), "hash_desde": p.get("hash_desde", now)}
+            nuevo[a] = e
+            par = int((now - e["desde"]) / 60)
+            _, pant, _ = sh("hc", "read", a, "--lines", "0")
+            cola = pant[-3000:]
+            h = hashlib.md5(pant.encode()).hexdigest()
+            if h != e["hash"]:
+                e["hash"], e["hash_desde"] = h, now
+            if s == "working":
+                if now - e["hash_desde"] > CONGELADO:
+                    avisa(f"{a}:congelado", f"{nom} ({a}) dice working pero su pantalla no cambia hace {int((now-e['hash_desde'])/60)} min")
+                continue
+            if LIMITE.search(cola):
+                avisa(f"{a}:limite", f"{nom} ({a}) chocó un límite de uso")
+            elif s in ("blocked", "error"):
+                que = "diálogo abierto" if DIALOGO.search(cola) else "pregunta abierta"
+                avisa(f"{a}:{s}:{t.get('turn')}", f"{nom} ({a}) {s}, {que}, {par} min")
+            elif now - e["desde"] > QUIETO and (a in raices or "/goal active" in cola):
+                avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min")
+        for a, p in ag.items():
+            if a not in nuevo:
+                ev.append(f"{p.get('nom')} ({a}) ya no está vivo")
+        for r, n in RAICES.items():
+            if r not in nuevo:
+                avisa(f"{r}:falta", f"{n} ({r}) no aparece viva")
+    load = os.getloadavg()[1]
+    mem = {x.split(":")[0]: int(x.split()[1]) for x in open("/proc/meminfo")}
+    libre = mem["MemAvailable"] / 1048576
+    if load > 100:
+        avisa("carga", f"carga {load:.0f} en 5 min")
+    if libre < 3:
+        avisa("ram", f"RAM libre {libre:.1f} GB")
+    for d in ("/", "/tmp"):
+        u = shutil.disk_usage(d)
+        if u.used / u.total > 0.93:
+            avisa("disco" + d, f"{d} al {100*u.used/u.total:.0f}%")
+    if DRY:
+        print("\n".join(ev) or "sin novedades", f"\nagentes: {len(nuevo)} · carga {load:.0f} · RAM libre {libre:.1f} GB")
+        return
+    with open(ST / "rondas.jsonl", "a") as g:
+        g.write(json.dumps({"ts": int(now), "carga": round(load), "ram": round(libre, 1),
+                            "s": {v["nom"]: v["s"] for v in nuevo.values()}, "ev": ev}, ensure_ascii=False) + "\n")
+    if ev:
+        rc, _, err = sh("hc", "send", GUARDIA, "monitor guardia-navidad: " + " · ".join(ev), t=90)
+        if rc:  # no se entregó: que vuelva a avisar en la próxima ronda
+            print(f"no pude despertar a {GUARDIA}: {err.strip()[:200]}", file=sys.stderr)
+            avisos = old.get("avisos", {})
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"agentes": nuevo or ag, "avisos": avisos}, ensure_ascii=False))
+    tmp.replace(f)
+
+
+main()
