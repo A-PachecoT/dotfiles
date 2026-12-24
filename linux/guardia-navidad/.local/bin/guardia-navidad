@@ -183,7 +183,10 @@ def main():
         rc, _, err = sh("hc", "send", GUARDIA, "monitor guardia-navidad: " + " · ".join(ev), t=90)
         if rc:  # no se entregó: que vuelva a avisar en la próxima ronda
             print(f"no pude despertar a {GUARDIA}: {err.strip()[:200]}", file=sys.stderr)
-            avisos = old.get("avisos", {})
+            # si la guardia cerró con una pregunta a André, hc no deja escribirle (24-dic 12:26-14:02, 98 min sorda):
+            # la guardia sigue este archivo con un monitor propio, que no pasa por su terminal
+            with open(ST / "avisos.log", "a") as g:
+                g.write(time.strftime("%H:%M ") + " · ".join(ev) + "\n")
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps({"agentes": nuevo or ag, "avisos": avisos}, ensure_ascii=False))
     tmp.replace(f)
