@@ -92,7 +92,10 @@ def main():
                 if a not in pausa and now - e["hash_desde"] > (ESPERA if fondo else CONGELADO):
                     avisa(f"{a}:congelado", f"{nom} ({a}) dice working pero su pantalla no cambia hace {int((now-e['hash_desde'])/60)} min")
                 continue
-            if LIMITE.search(cola):
+            if "Run anyway? Auto mode blocked it" in pant[-6000:]:
+                # el control automático frenó algo y espera a la persona; hc lo reporta como «done» (24-dic 08:49, 49 min sin aviso)
+                avisa(f"{a}:freno", f"{nom} ({a}) frenado por el control automático, espera a André, {par} min", 30 * 60)
+            elif LIMITE.search(cola):
                 avisa(f"{a}:limite", f"{nom} ({a}) chocó un límite de uso")
             elif "automatically block this request" in cola and now - e["desde"] < 7 * 60:
                 continue  # Claude Code lo rechaza solo a los pocos minutos; se avisa si no pasó
