@@ -21,8 +21,13 @@
 # 5 h). Ahora: patrón arreglado, timer cada 30 min y checkouts rancios fuera (paso 0).
 #   5. `tmp_pack_*` de más de 2 h en los repos de ~/cofoundy: un `git fetch` cortado deja su descarga a medias y
 #      git no la borra hasta un `gc` (2026-12-10: 3,3 GB en deals y leads, disco al 99 %, el motor de agentes cayó).
+#   7. Corridas viejas de pytest en /tmp (`pytest-of-<usuario>/pytest-N`) de más de PYTEST_HORAS, sin ningún
+#      pytest vivo del runner. En hq /tmp es tmpfs (RAM y swap): 2026-12-24, 2,8 GB en un día (tracta#4632).
+#      `runner-hygiene.sh tmp` corre solo este paso.
 # Log → journald (`journalctl -u runner-hygiene`). Exit 0 salvo error inesperado.
 set -euo pipefail
+TMP_RAIZ="${TMP_RAIZ:-/tmp}"
+PYTEST_HORAS="${PYTEST_HORAS:-24}"
 RAIZ="${RAIZ:-/opt/actions-runner}"
 UMBRAL_PCT="${UMBRAL_PCT:-80}"
 WORK_MAX_MB="${WORK_MAX_MB:-1000}"
@@ -32,6 +37,22 @@ STALE_HORAS="${STALE_HORAS:-24}"
 
 uso() { df --output=pcent / | tail -1 | tr -dc '0-9'; }
 servicio() { systemctl list-units --all --plain --no-legend "actions.runner.*.$1.service" | awk '{print $1}' | head -1; }
+
+# 7. Solo carpetas `pytest-N`; la fecha es la del último archivo tocado adentro, no la de la carpeta.
+limpia_pytest() {
+  local d n=0 mb=0
+  if pgrep -u "$USUARIO" -f pytest >/dev/null; then echo "pytest: hay una suite viva, no se toca"; return 0; fi
+  for d in "$TMP_RAIZ"/pytest-of-*/pytest-[0-9]*/; do
+    d=${d%/}
+    [ -d "$d" ] && [ ! -L "$d" ] || continue
+    [ -z "$(find "$d" -mmin -$((PYTEST_HORAS * 60)) -print -quit)" ] || continue
+    mb=$((mb + $(du -sm "$d" | cut -f1))); n=$((n + 1))
+    rm -rf "$d"
+  done
+  echo "pytest: $n corridas viejas fuera (${mb} MB)"
+}
+limpia_pytest
+[ "${1:-}" = tmp ] && exit 0
 antes=$(uso)
 
 # 5. Va primero: no para nada. Sin `git` vivo o no, 2 h sobran para cualquier fetch en curso.
