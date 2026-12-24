@@ -63,7 +63,7 @@ def main():
     if ts is not None:
         ign = ST / "ignorar"  # una dirección por línea: terminales viejas ya reemplazadas
         ignora = set(ign.read_text().split()) if ign.exists() else set()
-        # «dirección AAAA-MM-DDTHH:MM»: espera legítima; solo calla el aviso de quieto, y vence sola
+        # «dirección AAAA-MM-DDTHH:MM»: espera legítima; calla los avisos de quieto y de pantalla fija, y vence sola
         pau = ST / "pausas"
         pausa = {x.split()[0] for x in (pau.read_text().splitlines() if pau.exists() else [])
                  if len(x.split()) == 2 and x.split()[1] > time.strftime("%Y-%m-%dT%H:%M")}
@@ -89,7 +89,7 @@ def main():
                 e["hash"], e["hash_desde"] = h, now
             fondo = bool(FONDO.search(pant[-1500:]))
             if s == "working":
-                if now - e["hash_desde"] > (ESPERA if fondo else CONGELADO):
+                if a not in pausa and now - e["hash_desde"] > (ESPERA if fondo else CONGELADO):
                     avisa(f"{a}:congelado", f"{nom} ({a}) dice working pero su pantalla no cambia hace {int((now-e['hash_desde'])/60)} min")
                 continue
             if LIMITE.search(cola):
