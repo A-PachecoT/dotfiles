@@ -189,3 +189,46 @@ def test_gate_aged_gives_only_one_extra_slot():
     sc = [("a", "sweep", False), ("b", "sweep", False), ("r1", "run", False), ("r2", "run", False)]
     assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB, {"a", "b"}) == (["b"], [])
     assert ah.decide_gate(sc[:3], 2, 8 * ah.GIB, 4 * ah.GIB, {"a", "b"}) == (["b"], [])
+
+
+# ── orden de llegada (24-dic: una corrida esperó 35 min y otra más nueva ya corría) ──
+
+def test_free_slot_goes_to_the_oldest_waiter(tmp_path):
+    d = str(tmp_path)
+    held = ah.try_slot(d, 1, "corriendo")
+    first, second = ah.take_ticket(d), ah.take_ticket(d)
+    os.close(held)
+    assert ah.try_in_order(d, 1, "segundo", second) is None
+    fd = ah.try_in_order(d, 1, "primero", first)
+    assert fd is not None
+    ah.drop(first)
+    assert ah.try_in_order(d, 1, "segundo", second) is None  # el turno sigue ocupado
+    os.close(fd)
+    fd = ah.try_in_order(d, 1, "segundo", second)
+    assert fd is not None
+    os.close(fd)
+
+
+def test_two_free_slots_serve_two_waiters(tmp_path):
+    d = str(tmp_path)
+    a, b = ah.take_ticket(d), ah.take_ticket(d)
+    fd = ah.try_in_order(d, 2, "b", b)
+    assert fd is not None and ah.ahead(d, b) == 1
+    os.close(fd)
+    ah.drop(a)
+
+
+def test_dead_waiter_never_blocks_the_queue(tmp_path):
+    d = str(tmp_path)
+    dead, alive = ah.take_ticket(d), ah.take_ticket(d)
+    os.utime(dead, (0, 0))
+    fd = ah.try_in_order(d, 1, "vivo", alive)
+    assert fd is not None
+    os.close(fd)
+    assert not os.path.exists(dead)
+
+
+def test_acquire_leaves_no_ticket(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGENT_HEAVY_LOCKDIR", str(tmp_path))
+    os.close(ah.acquire("x"))
+    assert not [x for x in os.listdir(tmp_path) if x.startswith("ticket-")]

@@ -76,6 +76,51 @@ def try_slot(d, n, who):
     return None
 
 
+# Orden de llegada: sin esto el turno libre lo ganaba quien preguntaba primero, y el 24-dic una corrida
+# esperó 35 min mientras otra con menos espera ya corría. Un ticket sin latido (proceso muerto o
+# congelado) deja de contar a los TICKET_STALE s: nunca traba la fila.
+TICKET_STALE = 15
+
+
+def take_ticket(d):
+    p = os.path.join(d, f"ticket-{time.time_ns():020d}-{os.getpid()}")
+    os.close(os.open(p, os.O_WRONLY | os.O_CREAT, 0o600))
+    return p
+
+
+def drop(ticket):
+    try:
+        os.unlink(ticket)
+    except FileNotFoundError:
+        pass
+
+
+def ahead(d, ticket):
+    """Cuántos esperan vivos desde antes que yo."""
+    mine, now, k = os.path.basename(ticket), time.time(), 0
+    for name in os.listdir(d):
+        if not name.startswith("ticket-") or name >= mine:
+            continue
+        p = os.path.join(d, name)
+        try:
+            age = now - os.stat(p).st_mtime
+        except FileNotFoundError:
+            continue
+        if age > 600:
+            drop(p)
+        elif age <= TICKET_STALE:
+            k += 1
+    return k
+
+
+def try_in_order(d, n, who, ticket):
+    with open(ticket, "a"):  # si alguien lo limpió tras un congelamiento largo, vuelve a su mismo lugar
+        os.utime(ticket)
+    if ahead(d, ticket) >= n - len(holders(d, n)):
+        return None
+    return try_slot(d, n, who)
+
+
 def holders(d, n):
     out = []
     for i in range(n):
@@ -97,7 +142,15 @@ def holders(d, n):
 
 def acquire(who):
     d, n = lockdir(), slots()
-    fd = try_slot(d, n, who)
+    ticket = take_ticket(d)
+    try:
+        return wait_turn(d, n, who, ticket)
+    finally:
+        drop(ticket)
+
+
+def wait_turn(d, n, who, ticket):
+    fd = try_in_order(d, n, who, ticket)
     t0, last = time.time(), -1
     while fd is None:
         waited = int(time.time() - t0)
@@ -107,7 +160,7 @@ def acquire(who):
             print(f"⏳ agent-heavy: esperando turno ({n} corridas pesadas en curso: {busy}). "
                   f"Llevas {waited}s.", file=sys.stderr, flush=True)
         time.sleep(2)
-        fd = try_slot(d, n, who)
+        fd = try_in_order(d, n, who, ticket)
     return fd
 
 
