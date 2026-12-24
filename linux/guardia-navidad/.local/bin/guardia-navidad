@@ -93,7 +93,7 @@ def main():
                 preg = "".join(x.strip() for x in cola.split("\n") if "?" in x)
                 q = hashlib.md5(preg.encode()).hexdigest()[:8]
                 que = "diálogo abierto" if DIALOGO.search(cola) else "pregunta abierta"
-                avisa(f"{a}:{s}:{q}", f"{nom} ({a}) {s}, {que}, {par} min")
+                avisa(f"{a}:{s}:{q}", f"{nom} ({a}) {s}, {que}, {par} min", 45 * 60 if fondo and que[0] == "p" else REPITE)
             elif now - e["desde"] > (ESPERA if fondo and a not in raices else QUIETO) and (a in raices or re.search(r"/goal (?:active|paused)", cola) or re.search(r"Tu decisión:|^\s+¿[^?]+\?\s*$", cola, re.M)):
                 avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min", 45 * 60)
         for a, p in ag.items():
