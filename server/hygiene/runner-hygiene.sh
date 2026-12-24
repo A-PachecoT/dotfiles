@@ -23,7 +23,9 @@
 #      git no la borra hasta un `gc` (2026-12-10: 3,3 GB en deals y leads, disco al 99 %, el motor de agentes cayó).
 #   7. Corridas viejas de pytest en /tmp (`pytest-of-<usuario>/pytest-N`) de más de PYTEST_HORAS, sin ningún
 #      pytest vivo del runner. En hq /tmp es tmpfs (RAM y swap): 2026-12-24, 2,8 GB en un día (tracta#4632).
-#      `runner-hygiene.sh tmp` corre solo este paso.
+#   8. Builds de Next apartados en staging (`.next.stale-<epoch>`) sin tocar en más de STALE_HORAS: nadie los sirve
+#      (los vivos son `.next-staging-a|b`). 2026-12-24: uno de septiembre ocupaba 527 MB.
+#      `runner-hygiene.sh tmp` corre solo los pasos 7 y 8.
 # Log → journald (`journalctl -u runner-hygiene`). Exit 0 salvo error inesperado.
 set -euo pipefail
 TMP_RAIZ="${TMP_RAIZ:-/tmp}"
@@ -47,11 +49,28 @@ limpia_pytest() {
     [ -d "$d" ] && [ ! -L "$d" ] || continue
     [ -z "$(find "$d" -mmin -$((PYTEST_HORAS * 60)) -print -quit)" ] || continue
     mb=$((mb + $(du -sm "$d" | cut -f1))); n=$((n + 1))
+    if [ -n "${SIN_BORRAR:-}" ]; then echo "pytest: borraría $d"; continue; fi
     rm -rf "$d"
   done
   echo "pytest: $n corridas viejas fuera (${mb} MB)"
 }
 limpia_pytest
+
+# 8. Solo `.next.stale-<números>` de un frontend de staging. SIN_BORRAR=1 dice cuáles, sin borrar.
+limpia_next_stale() {
+  local d n=0 mb=0
+  for d in "${WORKSPACE:-/home/andre/cofoundy}"/.staging/*/frontend/.next.stale-[0-9]*/; do
+    d=${d%/}
+    [ -d "$d" ] && [ ! -L "$d" ] || continue
+    [[ "${d##*.next.stale-}" =~ ^[0-9]+$ ]] || continue
+    [ -z "$(find "$d" -mmin -$((STALE_HORAS * 60)) -print -quit)" ] || continue
+    mb=$((mb + $(du -sm "$d" | cut -f1))); n=$((n + 1))
+    if [ -n "${SIN_BORRAR:-}" ]; then echo "next: borraría $d"; continue; fi
+    rm -rf "$d"
+  done
+  echo "next: $n builds apartados fuera (${mb} MB)"
+}
+limpia_next_stale
 [ "${1:-}" = tmp ] && exit 0
 antes=$(uso)
 
