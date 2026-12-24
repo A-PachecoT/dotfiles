@@ -59,13 +59,15 @@ def main():
         avisa("hc", f"hc ls no responde (rc {rc}): {err.strip()[:120]}")
     nuevo = {}
     if ts is not None:
+        ign = ST / "ignorar"  # una dirección por línea: terminales viejas ya reemplazadas
+        ignora = set(ign.read_text().split()) if ign.exists() else set()
         raices = {**RAICES, **{e: "prueba" for e in EXTRA}}
 
         def mio(a, n=0):
             return a in raices or (n < 8 and a in ts and mio(ts[a].get("parent") or "", n + 1))
 
         for a, t in ts.items():
-            if not mio(a) or t.get("name") == GUARDIA or t.get("agent") != "claude-code":
+            if a in ignora or not mio(a) or t.get("name") == GUARDIA or t.get("agent") != "claude-code":
                 continue
             s, nom = t.get("status") or "?", t.get("name") or raices.get(a, a)
             p = ag.get(a, {})
@@ -93,7 +95,7 @@ def main():
             elif now - e["desde"] > QUIETO and (a in raices or "/goal active" in cola):
                 avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min")
         for a, p in ag.items():
-            if a not in nuevo:
+            if a not in nuevo and a not in ts:
                 ev.append(f"{p.get('nom')} ({a}) ya no está vivo")
         for r, n in RAICES.items():
             if r not in nuevo:
