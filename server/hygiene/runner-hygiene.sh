@@ -15,6 +15,7 @@
 #   3. Cachés de `gh-runner` (npm, pnpm, uv, playwright) si el disco está ≥ UMBRAL_PCT y no hay
 #      ningún job corriendo: todo se vuelve a bajar en el próximo job.
 #   4. Runners habilitados en estado `failed` (OOM, disco lleno): reset-failed + start.
+#   6. bin/externals de todos los runners con hardlinks: una copia por archivo, no una por runner.
 # 2026-11-11 (tercer disco lleno): el chequeo de «job en curso» buscaba `bin/Runner.Worker` y el
 # binario vive en `bin.<versión>/`, así que nunca veía un job; cada 6 h no alcanzaba (79 % → 100 % en
 # 5 h). Ahora: patrón arreglado, timer cada 30 min y checkouts rancios fuera (paso 0).
@@ -88,6 +89,14 @@ for dir in "$RAIZ"/*/; do
     rm -rf "$v"
   done
 done
+
+# Una sola copia de bin/externals para todos los runners (2026-12-23): son idénticos entre runners
+# (~650 MB c/u × 15 = 10 GB) y con el CI vivo el disco volvió al 100 %. `hardlink` deja un solo archivo
+# por contenido; no borra nada y la autoactualización del runner escribe carpetas nuevas, no las edita.
+if command -v hardlink >/dev/null; then
+  ahorro=$(hardlink -c "$RAIZ"/*/externals.* "$RAIZ"/*/bin.* 2>/dev/null | awk -F: '/Saved/{gsub(/^ +/,"",$2);print $2}')
+  echo "bin/externals deduplicados: ${ahorro:-0}"
+fi
 
 # Las cachés las comparten todos los runners: sólo se borran sin ningún job en curso.
 if [ "$(uso)" -ge "$UMBRAL_PCT" ] && id "$USUARIO" >/dev/null 2>&1 && ! pgrep -f "$RAIZ/.*/bin[^/]*/Runner.Worker" >/dev/null; then
