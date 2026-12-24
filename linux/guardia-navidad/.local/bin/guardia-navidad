@@ -86,8 +86,10 @@ def main():
             if LIMITE.search(cola):
                 avisa(f"{a}:limite", f"{nom} ({a}) chocó un límite de uso")
             elif s in ("blocked", "error"):
+                preg = "".join(x.strip() for x in cola.split("\n") if "?" in x)
+                q = hashlib.md5(preg.encode()).hexdigest()[:8]
                 que = "diálogo abierto" if DIALOGO.search(cola) else "pregunta abierta"
-                avisa(f"{a}:{s}:{t.get('turn')}", f"{nom} ({a}) {s}, {que}, {par} min")
+                avisa(f"{a}:{s}:{q}", f"{nom} ({a}) {s}, {que}, {par} min")
             elif now - e["desde"] > QUIETO and (a in raices or "/goal active" in cola):
                 avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min")
         for a, p in ag.items():
