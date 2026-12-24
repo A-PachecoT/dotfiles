@@ -171,3 +171,21 @@ def test_gate_thaws_oldest_frozen_only_with_ram():
     assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB) == ([], ["a-old"])
     assert ah.decide_gate(sc, 2, 2 * ah.GIB, 4 * ah.GIB) == ([], [])
     assert ah.decide_gate(sc, 1, 8 * ah.GIB, 4 * ah.GIB) == ([], [])
+
+
+def test_gate_aged_sweep_gets_out_even_if_runs_keep_the_slots():
+    sc = [("old", "sweep", True), ("old2", "sweep", True), ("r1", "run", False), ("r2", "run", False)]
+    assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB) == ([], [])
+    assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB, {"old", "old2"}) == ([], ["old"])
+    assert ah.decide_gate(sc, 2, 2 * ah.GIB, 4 * ah.GIB, {"old", "old2"}) == ([], [])
+    # ya suelta: ni se vuelve a congelar ni sale otra mientras ocupe el cupo extra; una nueva sí espera
+    sc[0] = ("old", "sweep", False)
+    assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB, {"old", "old2"}) == ([], [])
+    sc.append(("new", "sweep", False))
+    assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB, {"old", "old2"}) == (["new"], [])
+
+
+def test_gate_aged_gives_only_one_extra_slot():
+    sc = [("a", "sweep", False), ("b", "sweep", False), ("r1", "run", False), ("r2", "run", False)]
+    assert ah.decide_gate(sc, 2, 8 * ah.GIB, 4 * ah.GIB, {"a", "b"}) == (["b"], [])
+    assert ah.decide_gate(sc[:3], 2, 8 * ah.GIB, 4 * ah.GIB, {"a", "b"}) == (["b"], [])

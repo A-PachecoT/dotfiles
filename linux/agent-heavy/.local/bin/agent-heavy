@@ -317,22 +317,36 @@ def scopes(d):
     return [(name, kind, frozen) for _, kind, name, frozen in sorted(out)]
 
 
-def decide_gate(sc, n, avail, min_avail):
-    """(congelar, descongelar). `run` ya tiene turno por flock: nunca se congela."""
+def decide_gate(sc, n, avail, min_avail, aged=frozenset()):
+    """(congelar, descongelar). `run` ya tiene turno por flock: nunca se congela.
+
+    `aged`: barridas que ya esperaron MAX_FROZEN. Un `run` en cola gana el turno libre cada 2 s y
+    esto corre cada 10, así que sin envejecer una congelada no volvía nunca. Con los turnos llenos
+    de `run`, la más vieja sale en un cupo extra (n + 1) y lo conserva hasta terminar.
+    """
     active = [s for s in sc if not s[2]]
-    freeze = [name for name, kind, _ in reversed(active) if kind == "sweep"][:max(0, len(active) - n)]
+    full = sum(kind == "run" for _, kind, _ in active) >= n
+    cap = n + (full and any(kind == "sweep" and name in aged for name, kind, _ in active))
+    freeze = [name for name, kind, _ in reversed(active) if kind == "sweep"][:max(0, len(active) - cap)]
     left = len(active) - len(freeze)
+    frozen = [name for name, _, fr in sc if fr]
     thaw = []
-    if left < n and avail >= min_avail:
-        thaw = [name for name, _, fr in sc if fr][:1]  # de a una: la RAM se re-mide en 10 s
+    if avail >= min_avail:  # de a una: la RAM se re-mide en 10 s
+        if left < n:
+            thaw = frozen[:1]
+        elif left == n and full:
+            thaw = [name for name in frozen if name in aged][:1]
     return freeze, thaw
 
 
 def gate():
     d = os.environ.get("AGENT_HEAVY_CGROOT") or slice_dir()
     min_avail = int(os.environ.get("AGENT_HEAVY_MIN_AVAIL_G", "4")) * GIB
-    freeze, thaw = decide_gate(scopes(d), slots(), mem_available(
-        os.environ.get("AGENT_HEAVY_PROC", "/proc")), min_avail)
+    sc = scopes(d)
+    limit = time.time() - int(os.environ.get("AGENT_HEAVY_MAX_FROZEN_SEC", "180"))
+    aged = {name for name, _, _ in sc if int(name.rsplit("-", 1)[1].split(".")[0]) <= limit}
+    freeze, thaw = decide_gate(sc, slots(), mem_available(
+        os.environ.get("AGENT_HEAVY_PROC", "/proc")), min_avail, aged)
     for name, v, verb in [(x, "1", "congelado") for x in freeze] + [(x, "0", "descongelado") for x in thaw]:
         try:
             with open(os.path.join(d, name, "cgroup.freeze"), "w") as f:
