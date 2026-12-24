@@ -91,6 +91,11 @@ def main():
                 avisa(f"{a}:limite", f"{nom} ({a}) chocó un límite de uso")
             elif s in ("blocked", "error"):
                 preg = "".join(x.strip() for x in cola.split("\n") if "?" in x)
+                try:  # el texto que reporta hc no cambia con el ancho ni con lo que haya alrededor
+                    st = json.loads(sh("hc", "get", a, "--json")[1])["status"]
+                    preg = (st.get("msg") or preg) if st.get("kind") == "question" else preg
+                except (ValueError, KeyError, TypeError, AttributeError):
+                    pass
                 q = hashlib.md5(preg.encode()).hexdigest()[:8]
                 que = "diálogo abierto" if DIALOGO.search(cola) else "pregunta abierta"
                 avisa(f"{a}:{s}:{q}", f"{nom} ({a}) {s}, {que}, {par} min", 45 * 60 if fondo and que[0] == "p" else REPITE)
