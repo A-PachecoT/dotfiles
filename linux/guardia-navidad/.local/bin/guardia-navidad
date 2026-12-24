@@ -100,6 +100,12 @@ def main():
         for r, n in RAICES.items():
             if r not in nuevo:
                 avisa(f"{r}:falta", f"{n} ({r}) no aparece viva")
+    hoy = time.strftime("%Y-%m-%d")
+    for hh in ("06:00", "14:00", "22:00"):
+        k = f"corte:{hoy} {hh}"
+        if k not in avisos and 0 <= now - time.mktime(time.strptime(f"{hoy} {hh}", "%Y-%m-%d %H:%M")) < 900:
+            avisos[k] = now
+            ev.append(f"corte de las {hh}: verifica entregas en Basalt y reporta al copiloto")
     load = os.getloadavg()[1]
     mem = {x.split(":")[0]: int(x.split()[1]) for x in open("/proc/meminfo")}
     libre = mem["MemAvailable"] / 1048576
