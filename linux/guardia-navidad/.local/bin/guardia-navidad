@@ -114,7 +114,9 @@ def main():
                 avisa(f"{a}:pregunta" if suave else f"{a}:{s}:{q}",
                       f"{nom} ({a}) {s}, {que}, {par} min", 30 * 60 if suave else REPITE)
             elif a not in pausa and now - e["desde"] > (ESPERA if fondo and a not in raices else QUIETO) and (a in raices or re.search(r"/goal (?:active|paused)", cola) or re.search(r"Tu decisión:|^\s+¿[^?]+\?\s*$", cola, re.M)):
-                avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min", 45 * 60)
+                # con hijos trabajando cada mensaje de un hijo abre y cierra un turno: un aviso cada 45 min basta
+                hijos = any(x.get("parent") == a and x.get("status") == "working" for x in ts.values())
+                avisa(f"{a}:espera" if hijos else f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min", 45 * 60)
         for a, p in ag.items():
             if a not in nuevo and a not in ts:
                 # cierre limpio (todo commiteado y subido): solo se anota en la ronda, no despierta a nadie
