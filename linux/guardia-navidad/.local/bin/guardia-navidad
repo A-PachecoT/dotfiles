@@ -63,6 +63,10 @@ def main():
     if ts is not None:
         ign = ST / "ignorar"  # una dirección por línea: terminales viejas ya reemplazadas
         ignora = set(ign.read_text().split()) if ign.exists() else set()
+        # «dirección AAAA-MM-DDTHH:MM»: espera legítima; solo calla el aviso de quieto, y vence sola
+        pau = ST / "pausas"
+        pausa = {x.split()[0] for x in (pau.read_text().splitlines() if pau.exists() else [])
+                 if len(x.split()) == 2 and x.split()[1] > time.strftime("%Y-%m-%dT%H:%M")}
         raices = {**RAICES, **{e: "prueba" for e in EXTRA}}
 
         def mio(a, n=0):
@@ -109,7 +113,7 @@ def main():
                 suave = fondo and que[0] == "p"  # pregunta en prosa con trabajo vivo: no está parado
                 avisa(f"{a}:pregunta" if suave else f"{a}:{s}:{q}",
                       f"{nom} ({a}) {s}, {que}, {par} min", 30 * 60 if suave else REPITE)
-            elif now - e["desde"] > (ESPERA if fondo and a not in raices else QUIETO) and (a in raices or re.search(r"/goal (?:active|paused)", cola) or re.search(r"Tu decisión:|^\s+¿[^?]+\?\s*$", cola, re.M)):
+            elif a not in pausa and now - e["desde"] > (ESPERA if fondo and a not in raices else QUIETO) and (a in raices or re.search(r"/goal (?:active|paused)", cola) or re.search(r"Tu decisión:|^\s+¿[^?]+\?\s*$", cola, re.M)):
                 avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min", 45 * 60)
         for a, p in ag.items():
             if a not in nuevo and a not in ts:
