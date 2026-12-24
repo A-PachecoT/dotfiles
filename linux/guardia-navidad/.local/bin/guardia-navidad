@@ -123,6 +123,16 @@ def main():
             avisos[k] = now
             ev.append(f"corte de las {hh}: verifica entregas en Basalt y reporta al copiloto")
     load = os.getloadavg()[1]
+    # pruebas colgadas: el pytest/vitest hijo quedó zombie y quien lo lanzó sigue esperando
+    _, ps, _ = sh("ps", "-eo", "ppid=,etimes=,stat=,comm=")
+    for x in ps.splitlines():
+        c = x.split(None, 3)
+        if len(c) == 4 and c[2].startswith("Z") and int(c[1]) > 900 and re.search(r"pytest|vitest|playwright", c[3]):
+            try:
+                donde = os.readlink(f"/proc/{c[0]}/cwd")
+            except OSError:
+                donde = "?"
+            avisa(f"zombie:{c[0]}", f"prueba colgada hace {int(c[1]) // 60} min (proceso {c[0]} en {donde})", 45 * 60)
     mem = {x.split(":")[0]: int(x.split()[1]) for x in open("/proc/meminfo")}
     libre = mem["MemAvailable"] / 1048576
     if load > 100:
