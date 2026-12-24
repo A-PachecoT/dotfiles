@@ -109,7 +109,9 @@ def main():
             if a not in nuevo and a not in ts:
                 # cierre limpio (todo commiteado y subido): solo se anota en la ronda, no despierta a nadie
                 grc, gs, _ = sh("git", "-C", p.get("cwd") or "/nonexistent", "status", "-sb")
-                if a not in raices and grc == 0 and "..." in gs and gs.count("\n") == 1 and "ahead" not in gs:
+                # un registro que los hooks modifican solos (.cofoundy/state/) no es trabajo perdido
+                sucio = [x for x in gs.splitlines()[1:] if not x.startswith(" M .cofoundy/state/")]
+                if a not in raices and grc == 0 and "..." in gs and not sucio and "ahead" not in gs.split("\n")[0]:
                     cerrados.append(p.get("nom"))
                 else:
                     ev.append(f"{p.get('nom')} ({a}) ya no está vivo y no consta un cierre limpio")
