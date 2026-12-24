@@ -153,6 +153,11 @@ def main():
         avisa("carga", f"carga {load:.0f} en 5 min")
     if libre < 3:
         avisa("ram", f"RAM libre {libre:.1f} GB")
+    # /tmp tiene tope de 80 % por usuario: al llegar, los comandos de todos fallan (24-dic 07:50)
+    du = shutil.disk_usage("/tmp")
+    lleno = 100 * du.used / du.total
+    if lleno > float(os.environ.get("GUARDIA_TMP", "74")):
+        avisa("tmp", f"/tmp al {lleno:.0f} % (a 80 % fallan los comandos de todos)")
     # lo que mira systemd-oomd: a 80 % por 20 s mata el servicio que sostiene TODAS las terminales (24-dic 06:43)
     try:
         psi = Path("/sys/fs/cgroup/user.slice/user-1000.slice/memory.pressure").read_text()
