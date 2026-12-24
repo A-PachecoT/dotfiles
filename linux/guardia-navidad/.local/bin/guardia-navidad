@@ -21,6 +21,7 @@ ST = Path(os.environ.get("GUARDIA_STATE", Path.home() / ".local/state/guardia-na
 EXTRA = [r for r in os.environ.get("GUARDIA_EXTRA", "").split(",") if r]
 DRY = "--dry-run" in sys.argv
 QUIETO, CONGELADO, ESPERA, REPITE = 6 * 60, 12 * 60, 60 * 60, 8 * 60
+ALARMA = re.compile(r"^(alert|sleep|monitor|despert|avis)", re.I)
 FONDO = re.compile(r"\d+ (?:shells?|background tasks?)\b|Waiting for \d+")  # espera algo suyo que sigue vivo
 LIMITE = re.compile(r"hit your (?:[\w-]+ )?limit|usage limit reached|limit resets|Stop and wait", re.I)
 DIALOGO = re.compile(r"Enter to select|enter to confirm|Do you want to (?:proceed|make|create|allow|run)|Esc to cancel", re.I)
@@ -94,7 +95,12 @@ def main():
             elif s in ("blocked", "error"):
                 preg = "".join(x.strip() for x in cola.split("\n") if "?" in x)
                 try:  # el texto que reporta hc no cambia con el ancho ni con lo que haya alrededor
-                    st = json.loads(sh("hc", "get", a, "--json")[1])["status"]
+                    det = json.loads(sh("hc", "get", a, "--json")[1])
+                    st = det["status"]
+                    # manda el registro de tareas, no la pantalla; una alarma en espera no es trabajo, un hijo trabajando sí
+                    fondo = any(r.get("state") == "working" and not ALARMA.search(r.get("title") or "")
+                                for r in (det.get("records") or {}).values()) or any(
+                        x.get("parent") == a and x.get("status") == "working" for x in ts.values())
                     preg = (st.get("msg") or preg) if st.get("kind") == "question" else preg
                 except (ValueError, KeyError, TypeError, AttributeError):
                     pass
