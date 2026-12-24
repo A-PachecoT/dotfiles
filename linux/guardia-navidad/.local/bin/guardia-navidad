@@ -58,7 +58,7 @@ def main():
     except (ValueError, KeyError):
         ts = None
         avisa("hc", f"hc ls no responde (rc {rc}): {err.strip()[:120]}")
-    nuevo = {}
+    nuevo, cerrados = {}, []
     if ts is not None:
         ign = ST / "ignorar"  # una dirección por línea: terminales viejas ya reemplazadas
         ignora = set(ign.read_text().split()) if ign.exists() else set()
@@ -73,7 +73,7 @@ def main():
             s, nom = t.get("status") or "?", t.get("name") or raices.get(a, a)
             p = ag.get(a, {})
             igual = p.get("s") == s and p.get("turn") == t.get("turn")
-            e = {"s": s, "turn": t.get("turn"), "nom": nom, "desde": p.get("desde", now) if igual else now,
+            e = {"s": s, "turn": t.get("turn"), "nom": nom, "cwd": t.get("cwd"), "desde": p.get("desde", now) if igual else now,
                  "hash": p.get("hash"), "hash_desde": p.get("hash_desde", now)}
             nuevo[a] = e
             par = int((now - e["desde"]) / 60)
@@ -98,7 +98,12 @@ def main():
                 avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min")
         for a, p in ag.items():
             if a not in nuevo and a not in ts:
-                ev.append(f"{p.get('nom')} ({a}) ya no está vivo")
+                # cierre limpio (todo commiteado y subido): solo se anota en la ronda, no despierta a nadie
+                grc, gs, _ = sh("git", "-C", p.get("cwd") or "/nonexistent", "status", "-sb")
+                if a not in raices and grc == 0 and "..." in gs and gs.count("\n") == 1 and "ahead" not in gs:
+                    cerrados.append(p.get("nom"))
+                else:
+                    ev.append(f"{p.get('nom')} ({a}) ya no está vivo y no consta un cierre limpio")
         for r, n in RAICES.items():
             if r not in nuevo:
                 avisa(f"{r}:falta", f"{n} ({r}) no aparece viva")
@@ -124,7 +129,7 @@ def main():
         return
     with open(ST / "rondas.jsonl", "a") as g:
         g.write(json.dumps({"ts": int(now), "carga": round(load), "ram": round(libre, 1),
-                            "s": {v["nom"]: v["s"] for v in nuevo.values()}, "ev": ev}, ensure_ascii=False) + "\n")
+                            "s": {v["nom"]: v["s"] for v in nuevo.values()}, "ev": ev, "cerrados": cerrados}, ensure_ascii=False) + "\n")
     if ev:
         rc, _, err = sh("hc", "send", GUARDIA, "monitor guardia-navidad: " + " · ".join(ev), t=90)
         if rc:  # no se entregó: que vuelva a avisar en la próxima ronda
