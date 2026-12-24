@@ -94,7 +94,7 @@ def main():
                 q = hashlib.md5(preg.encode()).hexdigest()[:8]
                 que = "diálogo abierto" if DIALOGO.search(cola) else "pregunta abierta"
                 avisa(f"{a}:{s}:{q}", f"{nom} ({a}) {s}, {que}, {par} min")
-            elif now - e["desde"] > (ESPERA if fondo and a not in raices else QUIETO) and (a in raices or "/goal active" in cola):
+            elif now - e["desde"] > (ESPERA if fondo and a not in raices else QUIETO) and (a in raices or re.search(r"/goal (?:active|paused)", cola) or re.search(r"Tu decisión:|^\s+¿[^?]+\?\s*$", cola, re.M)):
                 avisa(f"{a}:quieto:{t.get('turn')}", f"{nom} ({a}) quieto ({s}) hace {par} min")
         for a, p in ag.items():
             if a not in nuevo and a not in ts:
