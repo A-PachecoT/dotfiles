@@ -22,7 +22,10 @@ bld=$(docker builder prune -f --filter until=168h | tail -1)
 # Tope de la caché de build, sin importar su edad: con CI cada pocos minutos toda la caché es «de
 # esta semana» y el filtro de 168 h no borraba nada (2026-12-03: 2 → 6,5 GB en 4 h, disco al 92 %).
 # Conserva lo usado más reciente hasta el tope; lo que está en uso nunca se borra.
-bld_tope=$(docker builder prune -f --max-used-space "${BUILD_MAX:-1GB}" | tail -1)
+# --all es lo que cuenta (2026-12-27): sin él, prune solo mira la caché «colgante», y la de los
+# builds del CI no lo es; medido: 923 MB «reclaimable» y `builder prune -f` liberó 0 B, mientras
+# `buildx prune -af` liberó 3,76 GB (disco de 5,4 a 8,8 GB) con el enjambre mergeando a develop.
+bld_tope=$(docker builder prune -f --all --max-used-space "${BUILD_MAX:-1GB}" | tail -1)
 bld="${bld} · tope ${BUILD_MAX:-1GB}: ${bld_tope}"
 echo "disco ${antes}% → $(uso)% · volúmenes: ${vol} · imágenes: ${img} · build: ${bld}"
 
