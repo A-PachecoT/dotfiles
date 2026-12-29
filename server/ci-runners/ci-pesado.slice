@@ -4,8 +4,7 @@
 # con otro job pesado al lado el swap del host pasaba el 90 % (oomd mata con RAM Y swap > 90 %).
 #
 # El número que importa es MemorySwapMax: con el swap del CI acotado a 5 de los 16 GB, el CI solo
-# ya no puede llevar el swap del host al 90 %. Si se pasa adentro del slice, el kernel primero
-# frena (MemoryHigh) y en el peor caso mata UN proceso (un worker de pytest, un chromium); el
+# ya no puede llevar el swap del host al 90 %. Si se pasa adentro del slice, el kernel mata UN proceso (un worker de pytest, un chromium); el
 # runner sigue vivo por OOMPolicy=continue (drop-in pesado.conf). Backend Tests contra Backend
 # Tests no se cruza: ci.yml lo serializa con `concurrency: backend-tests-hq` (tracta#4632).
 # systemd anida por el guion: queda en /ci.slice/ci-pesado.slice (ci.slice sin tope).
@@ -15,6 +14,8 @@ Before=slices.target
 
 [Slice]
 MemoryAccounting=yes
-MemoryHigh=11G
+# Sin MemoryHigh: el 29-dic con 11G frenó 9,5 M veces y Backend Tests pasó 4251 tests en 30 min
+# (normal ~22 900 en 20 min) hasta su timeout. El freno cuesta más que el riesgo que evita.
+MemoryHigh=infinity
 MemoryMax=12G
 MemorySwapMax=5G
