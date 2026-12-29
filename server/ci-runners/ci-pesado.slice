@@ -17,5 +17,8 @@ MemoryAccounting=yes
 # Sin MemoryHigh: el 29-dic con 11G frenó 9,5 M veces y Backend Tests pasó 4251 tests en 30 min
 # (normal ~22 900 en 20 min) hasta su timeout. El freno cuesta más que el riesgo que evita.
 MemoryHigh=infinity
-MemoryMax=12G
-MemorySwapMax=5G
+# Sin MemoryMax: el slice lo comparten los DOS runners (Backend Tests + E2E/Docker en el otro),
+# y con 12G el kernel mató el proceso principal de Backend Tests al 85 % (exit 137, 29-dic).
+# La guarda es el swap: 8 de 16 GB deja al host lejos del 90 % en que mata oomd.
+MemoryMax=infinity
+MemorySwapMax=8G
