@@ -8,6 +8,7 @@
 # frena (MemoryHigh) y en el peor caso mata UN proceso (un worker de pytest, un chromium); el
 # runner sigue vivo por OOMPolicy=continue (drop-in pesado.conf). Backend Tests contra Backend
 # Tests no se cruza: ci.yml lo serializa con `concurrency: backend-tests-hq` (tracta#4632).
+# systemd anida por el guion: queda en /ci.slice/ci-pesado.slice (ci.slice sin tope).
 [Unit]
 Description=Runners pesados de CI (tracta) con tope de memoria compartido
 Before=slices.target

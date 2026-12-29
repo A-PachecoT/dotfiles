@@ -17,7 +17,7 @@ pendiente=0
 for n in 1 2; do
   u="$pre-$n.service"
   slice=$(systemctl show -p ControlGroup --value "$u")
-  case "$slice" in /ci-pesado.slice/*) echo "$u: ya en ci-pesado.slice"; continue ;; esac
+  case "$slice" in */ci-pesado.slice/*) echo "$u: ya en ci-pesado.slice"; continue ;; esac
   if [ "$(systemctl is-active "$u")" = active ] && pgrep -f "/opt/actions-runner/hq-inbox-ai-$n/bin[^/]*/Runner.Worker" >/dev/null; then
     echo "$u: job en curso, NO se reinicia (pendiente)"; pendiente=1; continue
   fi
