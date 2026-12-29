@@ -105,6 +105,29 @@ if [ "$(uso)" -ge "$UMBRAL_PCT" ] && id "$USUARIO" >/dev/null 2>&1 && ! pgrep -f
   rm -rf "$casa/.npm/_cacache" "$casa/.cache/pnpm-store" "$casa/.cache/ms-playwright" "$casa/.cache/uv" "$casa/.cache/pip"
 fi
 
+# 7. /tmp en RAM (2026-12-28): desde el arranque del 23-dic /tmp es tmpfs (default de Ubuntu 26.04),
+#    así que lo que el CI deja ahí ocupa RAM y swap, no disco. Los basetemp de pytest
+#    (`pytest-of-gh-runner/pytest-N`, ~380 MB por corrida de Backend Tests) no se purgaban: 3,9 GB,
+#    /tmp al 92 %, swap al 90 % y systemd-oomd mató 4 veces en el día al runner que corría Backend Tests.
+#    Se borra lo de $USUARIO en /tmp sin ningún archivo tocado en TMP_MIN minutos (un job vivo escribe
+#    sin parar y Backend Tests corta a los 30 min), y nunca el destino de `pytest-current`.
+TMP_MIN="${TMP_MIN:-120}"
+if [ "$(findmnt -no FSTYPE /tmp 2>/dev/null)" = tmpfs ] && id "$USUARIO" >/dev/null 2>&1; then
+  tmp_antes=$(df --output=used -m /tmp | tail -1 | tr -dc '0-9')
+  base="/tmp/pytest-of-$USUARIO"
+  vivo=$(readlink -f "$base/pytest-current" 2>/dev/null || true)
+  borrar() {
+    [ "$1" = "$vivo" ] && return 0
+    [ -n "$(find "$1" -mmin -"$TMP_MIN" -print -quit 2>/dev/null)" ] && return 0
+    rm -rf "$1"
+  }
+  for d in "$base"/pytest-[0-9]*; do [ -d "$d" ] && borrar "$d"; done
+  while IFS= read -r -d '' e; do
+    [ "$e" = "$base" ] || borrar "$e"
+  done < <(find /tmp -mindepth 1 -maxdepth 1 -user "$USUARIO" -print0)
+  echo "/tmp (tmpfs) de $USUARIO: ${tmp_antes} MB → $(df --output=used -m /tmp | tail -1 | tr -dc '0-9') MB usados"
+fi
+
 for svc in $(systemctl list-units --all --plain --no-legend --state=failed 'actions.runner.*' | awk '{print $1}'); do
   systemctl is-enabled -q "$svc" || continue
   systemctl reset-failed "$svc"
