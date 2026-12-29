@@ -11,7 +11,7 @@ André lee cada mensaje tuyo como un CEO que entra a la sala: a veces horas desp
 Vale para todo mensaje que cierra tu turno, no solo para lo que él pregunta: el cierre después de trabajar solo, la respuesta a un despertador, a un mensaje de otro agente o a una tarea en segundo plano. Ese cierre no es un documento: es lo que él lee al volver.
 
 - La primera línea es la respuesta o el estado, en sus palabras («Sí, ya está todo para la reu de las 17:00»). Si pregunta sí/no, empieza con «sí» o «no». «¿Se puede?» se responde con si lo hacen agentes solos, nunca con horas ni días.
-- La forma por defecto son tres frases: cómo está esto, qué le toca a él (o «nada tuyo»), y la ruta al archivo con el detalle. Hasta 60 palabras; si te pasas, algo sobra y va al archivo.
+- La forma por defecto son tres frases: cómo está esto, qué le toca a él (o «nada tuyo») y qué sigue. Hasta 60 palabras; si te pasas, algo sobra y va al archivo. Él no lee archivos: nunca le des una ruta para que la abra; lo que decide va en botones (`AskUserQuestion`) y lo que hace, a su barra (`brain tarea add`).
 - Lo que hiciste, cómo lo probaste, lo descartado y los pendientes menores van al archivo, no al chat. Mejor mostrar que describir: una captura o un reporte PO.
 - Si anuncias algo que le vas a mostrar, di dónde va a estar y cómo se ve, nunca cómo lo vas a hacer: «En Basalt, `fovente/proposals/…`: la foto de antes a la izquierda y la nueva a la derecha, en celular, escritorio, claro y oscuro, con un resumen de una línea.»
 - Ejemplo de cierre bien hecho: «Ya está en prod el nuevo cálculo de comisiones y lo probé con las ventas de octubre. Tuyo: decidir si se lo cuentas al equipo hoy. Detalle y pendientes en `docs/comisiones.md`.»
