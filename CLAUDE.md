@@ -249,6 +249,9 @@ old config is archived locally in `deprecated/sketchybar/`). Config: `macos/stab
   There is no `exec-on-workspace-change` in `.aerospace.toml` (it only existed to poke SketchyBar).
 - **Startup**: AeroSpace's `after-startup-command` runs `open -a StableBar` (no LaunchAgent). The gap under the
   bar is `gaps.outer.top` in `.aerospace.toml`.
+- **Bar without workspaces/app icons** = the AeroSpace CLI is dead, not StableBar: its socket
+  `/tmp/bobko.aerospace-$USER.sock` is gone (`aerospace list-workspaces --all` errors). The hard reset below restarts
+  AeroSpace in that case only.
 - **Widgets**: apple menu, workspaces, app menu, myturn (next to the notch: runs `myturn bar` every 20 s and on the
   `myturn_update` event), now-playing package (center), system monitor (CPU/RAM rings), audio-mode (Hammerspoon
   headphone/speaker mode, `widgets/audio-mode.sh`), sound, battery, meetings (calendar), clock, menu-bar items,
