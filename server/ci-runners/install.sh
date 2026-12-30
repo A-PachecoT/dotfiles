@@ -33,8 +33,11 @@ for dir in /opt/actions-runner/*/; do
   case "$nombre" in # pesados: un Frontend E2E deja ~4 GB en _work; timeouts de 20-75 min
     hq-inbox-ai-1|hq-inbox-ai-2) fijar "$envf" DISCO_MIN_MB 5000; fijar "$envf" DISCO_ESPERA_MAX_S 480 ;;
   esac
-  [ "$antes" = "$(sha256sum "$envf")" ] && continue
   u=$(systemctl list-units --all --plain --no-legend "actions.runner.*.$nombre.service" | awk '{print $1}' | head -1)
+  # Al día = .env sin cambios Y el runner arrancó después de su última edición (re-correr esto
+  # levanta los que quedaron pendientes por tener un job vivo la vez anterior).
+  inicio=$(date -d "$(systemctl show -p ActiveEnterTimestamp --value "$u" 2>/dev/null)" +%s 2>/dev/null || echo 0)
+  [ "$antes" = "$(sha256sum "$envf")" ] && [ "$(stat -c %Y "$envf")" -le "$inicio" ] && continue
   [ -n "$u" ] && systemctl is-enabled -q "$u" 2>/dev/null || { echo "$nombre: .env actualizado (runner deshabilitado)"; continue; }
   if pgrep -f "$dir/bin[^/]*/Runner.Worker" >/dev/null; then
     echo "$nombre: .env actualizado, job en curso: NO se reinicia (pendiente)"; pendiente=1; continue
