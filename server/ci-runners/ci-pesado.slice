@@ -6,7 +6,13 @@
 # El número que importa es MemorySwapMax: con el swap del CI acotado a 5 de los 16 GB, el CI solo
 # ya no puede llevar el swap del host al 90 %. Si se pasa adentro del slice, el kernel mata UN proceso (un worker de pytest, un chromium); el
 # runner sigue vivo por OOMPolicy=continue (drop-in pesado.conf). Backend Tests contra Backend
-# Tests no se cruza: ci.yml lo serializa con `concurrency: backend-tests-hq` (tracta#4632).
+# Tests no se cruza: ci.yml lo serializa con `concurrency: backend-tests-hq` (tracta#4632)...
+# SÓLO entre runs cuyo ci.yml lo declara: el 30-dic un Backend Tests de `main` (sin el grupo,
+# aún no promovido) corrió al lado del de `develop` → 16 workers, OOM GLOBAL (el slice no tiene
+# MemoryMax), exit 137 dos veces. No se arregla con MemoryMax: dos suites -n 8 (~2×16 GB) no
+# caben en 14+16 con ningún tope; el tope sólo elige a quién matar, y pytest (oom_score_adj 500)
+# ya es el elegido. El arreglo es que no haya 16 workers: ci.yml deriva -n de la memoria libre
+# (tracta#5114, scripts/ci_pytest_workers.py, lee este slice) y el grupo llega a main con el release.
 # systemd anida por el guion: queda en /ci.slice/ci-pesado.slice (ci.slice sin tope).
 [Unit]
 Description=Runners pesados de CI (tracta) con tope de memoria compartido
