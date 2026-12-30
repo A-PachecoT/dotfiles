@@ -55,6 +55,7 @@ done
 # Stale /tmp work folders (>7 days, skip system files)
 echo "-- /private/tmp folders >7 days --"
 while IFS= read -r path; do
+    [[ -S "$path" ]] && continue  # a live app may be listening (AeroSpace)
     base=$(basename "$path")
     case "$base" in
         tmux-*|.X*-lock|com.apple.*|launchd-*|powerlog) continue ;;
