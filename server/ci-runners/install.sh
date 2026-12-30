@@ -22,6 +22,7 @@ deps=/opt/actions-runner/_deps
 install -m 0755 "$here/hooks/al-empezar.sh" "$deps/al-empezar.sh"
 install -m 0755 "$here/hooks/al-terminar.sh" "$deps/limpiar-al-terminar.sh"
 fijar() { # fijar <archivo .env> <VAR> <valor>
+  grep -qx "$2=$3" "$1" && return 0 # sin cambio no se reescribe: la mtime dice si hay que reiniciar
   if grep -q "^$2=" "$1"; then sed -i "s|^$2=.*|$2=$3|" "$1"; else echo "$2=$3" >>"$1"; fi
 }
 for dir in /opt/actions-runner/*/; do
